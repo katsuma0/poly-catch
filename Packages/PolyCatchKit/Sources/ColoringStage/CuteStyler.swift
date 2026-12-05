@@ -55,8 +55,8 @@ public enum CuteStyler {
         for i in out.triangles.indices {
             let normal = out.faceNormal(i)
             guard abs(normal.z) > 0.4 else { continue }
-            let c = out.centroid(i)
-            let d = simd_distance(SIMD2(c.x, c.y), cheek)
+            let c = mirrorStableCentroidXY(out, face: i)
+            let d = simd_distance(c, cheek)
             guard d < cheekRadius else { continue }
             let falloff = Double(1 - d / cheekRadius)
             out.faceColors[i] = mix(out.faceColors[i], options.blush, options.blushStrength * (0.5 + 0.5 * falloff))
@@ -89,6 +89,17 @@ public enum CuteStyler {
         let positions = part.positions.map { SIMD3<Float>($0.x, $0.y, -$0.z) }
         let triangles = part.triangles.map { FishMesh.Triangle($0.b, $0.a, $0.c) }
         return (positions, triangles)
+    }
+
+    /// Face centroid in x and y, summed in a fixed corner order so a face and its z mirror
+    /// give bit-identical results no matter how their corners are wound.
+    static func mirrorStableCentroidXY(_ mesh: FishMesh, face: Int) -> SIMD2<Float> {
+        let t = mesh.triangles[face]
+        let corners = [mesh.positions[t.a], mesh.positions[t.b], mesh.positions[t.c]].sorted {
+            ($0.x, $0.y, abs($0.z)) < ($1.x, $1.y, abs($1.z))
+        }
+        let sum = (corners[0] + corners[1]) + corners[2]
+        return SIMD2(sum.x / 3, sum.y / 3)
     }
 
     /// Outermost side-facing surface near (x, y), on the +z side.
