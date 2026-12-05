@@ -14,7 +14,7 @@ struct NewCatchFlowView: View {
     @State private var showReleaseNote = false
 
     enum Step {
-        case capture, details
+        case capture, mask, details
     }
 
     init() {
@@ -29,8 +29,12 @@ struct NewCatchFlowView: View {
                 CaptureView(onCapture: { result in
                     draft.accept(result)
                     showReleaseNote = true
-                    step = .details
+                    step = .mask
                 }, onCancel: { dismiss() })
+            case .mask:
+                stepContainer(title: Copy.maskTitle) {
+                    MaskEditorView(draft: draft) { step = .details }
+                }
             case .details:
                 stepContainer(title: Copy.detailsTitle) {
                     DetailsFormView(draft: draft, location: location, buildTitle: Copy.buildTrophy) {

@@ -1,6 +1,7 @@
 import SwiftUI
 import PolyCatchCore
 import CaptureStage
+import MaskingStage
 
 /// Everything collected while you log a catch, before it's saved.
 @MainActor
@@ -9,6 +10,15 @@ final class CatchDraft: ObservableObject {
     @Published var capture: CaptureResult?
     /// Downscaled copy every pipeline stage works on.
     @Published var workingImage: RGBAImage?
+    @Published private(set) var workingCGImage: CGImage?
+
+    // Masking
+    @Published private(set) var masking: MaskingResult?
+    @Published private(set) var selection = MaskSelection()
+    @Published private(set) var mask: BinaryMask?
+    @Published private(set) var maskOverlay: CGImage?
+    @Published private(set) var fishCutout: CGImage?
+    private var composeTask: Task<Void, Never>?
 
     // Details
     @Published var species: Species
@@ -43,7 +53,54 @@ final class CatchDraft: ObservableObject {
     func accept(_ result: CaptureResult) {
         capture = result
         workingImage = RGBAImage(cgImage: result.image, maxDimension: 768)
+        workingCGImage = workingImage?.makeCGImage()
+        masking = nil
+        mask = nil
     }
+
+    // MARK: Masking
+
+    func runMaskingIfNeeded() async {
+        guard masking == nil, let capture, let working = workingImage else { return }
+        let result = await MaskingPipeline.prepare(photo: capture.image, working: working)
+        masking = result
+        selection = result.suggested
+        recomposeMask()
+    }
+
+    func toggleRegion(at point: Point2) {
+        guard let regions = masking?.regions,
+              let region = MaskComposer.region(at: point, in: regions) else { return }
+        selection.toggle(region)
+        recomposeMask()
+    }
+
+    func resetSelection() {
+        selection = masking?.suggested ?? MaskSelection()
+        recomposeMask()
+    }
+
+    private func recomposeMask() {
+        guard let regions = masking?.regions, let working = workingImage else { return }
+        let sel = selection
+        composeTask?.cancel()
+        composeTask = Task { [weak self] in
+            let output = await Task.detached(priority: .userInitiated) { () -> (BinaryMask, RGBAImage, RGBAImage?) in
+                let mask = MaskComposer.compose(regions, selection: sel)
+                let overlay = MaskRendering.overlay(regions, selection: sel, mask: mask)
+                let cutout = MaskRendering.cutout(working, mask: mask)
+                return (mask, overlay, cutout)
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            self.mask = output.0
+            self.maskOverlay = output.1.makeCGImage()
+            self.fishCutout = output.2?.makeCGImage()
+            self.maskDidChange()
+        }
+    }
+
+    /// Hook for later stages that depend on the mask.
+    func maskDidChange() {}
 
     /// JPEG of the original photo for the catch log.
     func photoJPEG() -> Data? {
