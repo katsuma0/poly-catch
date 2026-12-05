@@ -60,6 +60,13 @@ the back and belly, mirrors the side, and scales to real length.
 average color under it, then snapped to a small palette for that game asset
 look.
 
+## Reasons to open it on the water
+
+- **Your Tank.** Every fish you log swims around a low poly aquarium at its real relative size, tail wagging. Tap one to see its stats and watch it do a barrel roll. Feed them once a day or they'll let you know they're hungry.
+- **Bite Forecast.** It's fully offline. It scores the next few hours from the moon phase and how close you are to sunrise or sunset at the spot you last logged a fish. It also tells you when the next prime window opens.
+- **Daily Quests.** You get three small goals a day, the same on every device. They pay bonus XP when your catch completes them.
+- **Streaks.** Log a fish on back to back days to keep your flame lit.
+
 ## Dropping in real templates
 
 The placeholder meshes are generated in code (`ProceduralTemplates`). To use a

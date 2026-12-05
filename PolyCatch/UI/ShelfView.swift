@@ -11,9 +11,23 @@ struct ShelfView: View {
     @State private var showingTestTank = false
     @State private var showingBadges = false
     @State private var showingSettings = false
+    @State private var showingTank = false
+    @AppStorage("tank.lastFed") private var lastFed: Double = 0
     @State private var appeared = false
 
     private var sort: ShelfSort { ShelfSort(rawValue: sortRaw) ?? .date }
+
+    /// Where you last logged a fish, for sunrise and sunset times.
+    private var lastSpot: (latitude: Double, longitude: Double)? {
+        records
+            .filter { $0.latitude != nil && $0.longitude != nil }
+            .max { $0.caughtAt < $1.caughtAt }
+            .map { ($0.latitude!, $0.longitude!) }
+    }
+
+    private var fedToday: Bool {
+        lastFed > 0 && Calendar.current.isDateInToday(Date(timeIntervalSince1970: lastFed))
+    }
 
     /// The longest fish of each species you've logged.
     private var personalBestIDs: Set<UUID> {
@@ -36,6 +50,19 @@ struct ShelfView: View {
                             showingBadges = true
                         }
                         .popIn(appeared)
+
+                        TodayCard(summaries: records.map(\.summary),
+                                  latitude: lastSpot?.latitude, longitude: lastSpot?.longitude)
+                            .popIn(appeared, delay: 0.05)
+
+                        TankTile(fishCount: records.count,
+                                 colors: records.prefix(6).map { $0.species.swimColor },
+                                 fed: fedToday) {
+                            Haptics.thud()
+                            SoundFX.whoosh.play(volume: 0.5)
+                            showingTank = true
+                        }
+                        .popIn(appeared, delay: 0.1)
 
                         if records.isEmpty {
                             EmptyShelf()
@@ -106,6 +133,9 @@ struct ShelfView: View {
             .fullScreenCover(isPresented: $showingNewCatch) {
                 NewCatchFlowView()
             }
+            .fullScreenCover(isPresented: $showingTank) {
+                AquariumView()
+            }
             .sheet(isPresented: $showingTestTank) {
                 TestTankView()
             }
@@ -129,7 +159,7 @@ struct AnglerCard: View {
     let onTap: () -> Void
 
     var body: some View {
-        let xp = Progression.totalXP(summaries)
+        let xp = Progression.totalRewardXP(summaries)
         let level = Progression.level(forXP: xp)
         let badges = Achievement.unlocked(in: summaries)
         let biggest = summaries.max { $0.lengthMeters < $1.lengthMeters }
@@ -322,5 +352,13 @@ struct PBRibbon: View {
             .rotationEffect(.degrees(wiggle ? 8 : -8))
             .animation(.easeInOut(duration: 0.18).repeatCount(5, autoreverses: true).delay(0.6), value: wiggle)
             .onAppear { wiggle = true }
+    }
+}
+
+extension Species {
+    /// Tint for the little fish on the tank tile.
+    var swimColor: Color {
+        let c = fallbackColor
+        return Color(red: min(1, c.r * 1.5 + 0.2), green: min(1, c.g * 1.5 + 0.2), blue: min(1, c.b * 1.5 + 0.2))
     }
 }
