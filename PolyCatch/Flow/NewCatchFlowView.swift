@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import PolyCatchCore
 import CaptureStage
+import TrophyPipeline
 
 /// Walks you from photo to trophy.
 struct NewCatchFlowView: View {
@@ -12,9 +13,10 @@ struct NewCatchFlowView: View {
     @StateObject private var location = LocationFetcher()
     @State private var step: Step = .capture
     @State private var showReleaseNote = false
+    @State private var buildFailed = false
 
     enum Step {
-        case capture, mask, keypoints, details
+        case capture, mask, keypoints, details, building
     }
 
     init() {
@@ -45,9 +47,15 @@ struct NewCatchFlowView: View {
             case .details:
                 stepContainer(title: Copy.detailsTitle) {
                     DetailsFormView(draft: draft, location: location, buildTitle: Copy.buildTrophy) {
-                        save()
+                        step = .building
                     }
                 }
+            case .building:
+                BuildingView(failed: buildFailed) {
+                    buildFailed = false
+                    step = .keypoints
+                }
+                .task { await build() }
             }
         }
         .preferredColorScheme(.dark)
@@ -80,7 +88,15 @@ struct NewCatchFlowView: View {
         }
     }
 
-    private func save() {
+    private func build() async {
+        guard let result = await draft.buildTrophy() else {
+            buildFailed = true
+            return
+        }
+        save(mesh: result.mesh)
+    }
+
+    private func save(mesh: FishMesh) {
         guard let meters = draft.lengthMeters else { return }
         let record = CatchRecord(
             caughtAt: draft.caughtAt,
@@ -92,7 +108,8 @@ struct NewCatchFlowView: View {
             lure: draft.lure,
             weather: draft.weather,
             notes: draft.notes,
-            photoData: draft.photoJPEG()
+            photoData: draft.photoJPEG(),
+            meshData: try? mesh.encoded()
         )
         context.insert(record)
         lastSpeciesRaw = draft.species.rawValue

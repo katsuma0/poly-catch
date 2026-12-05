@@ -3,6 +3,7 @@ import PolyCatchCore
 import CaptureStage
 import MaskingStage
 import KeypointStage
+import TrophyPipeline
 
 /// Everything collected while you log a catch, before it's saved.
 @MainActor
@@ -125,6 +126,18 @@ final class CatchDraft: ObservableObject {
     func redetectKeypoints() {
         guard let mask else { return }
         keypoints = KeypointDetector.detect(in: mask)
+    }
+
+    // MARK: Build
+
+    /// Runs profile, fitting, and coloring off the main thread.
+    func buildTrophy() async -> TrophyBuild? {
+        guard let image = workingImage, let mask, let keypoints, let length = lengthMeters else { return nil }
+        let input = TrophyInput(image: image, mask: mask, keypoints: keypoints,
+                                species: species, totalLengthMeters: length)
+        return await Task.detached(priority: .userInitiated) {
+            TrophyBuilder.build(input)
+        }.value
     }
 
     /// Uses LiDAR depth (if you have it) to fill in total length.
