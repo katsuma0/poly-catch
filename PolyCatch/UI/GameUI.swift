@@ -146,13 +146,15 @@ struct WaterBackground: View {
                 }
 
                 guard bubbles else { return }
+                // Do the math in Double so the type checker never has to juggle CGFloat conversions.
+                let width = Double(size.width), height = Double(size.height)
                 for i in 0..<14 {
                     let seed = Double(i) * 12.9898
-                    let speed = 18 + (sin(seed) * 0.5 + 0.5) * 30
-                    let x = (sin(seed * 3.1) * 0.5 + 0.5) * size.width + sin(t * 1.3 + seed) * 8
-                    let travel = size.height + 40
-                    let y = size.height + 20 - CGFloat((t * speed + seed * 40).truncatingRemainder(dividingBy: travel))
-                    let radius = 2 + (cos(seed) * 0.5 + 0.5) * 5
+                    let speed: Double = 18 + (sin(seed) * 0.5 + 0.5) * 30
+                    let x: Double = (sin(seed * 3.1) * 0.5 + 0.5) * width + sin(t * 1.3 + seed) * 8
+                    let travel: Double = height + 40
+                    let y: Double = height + 20 - (t * speed + seed * 40).truncatingRemainder(dividingBy: travel)
+                    let radius: Double = 2 + (cos(seed) * 0.5 + 0.5) * 5
                     let rect = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
                     context.stroke(Path(ellipseIn: rect), with: .color(.white.opacity(0.25)), lineWidth: 1.2)
                 }
@@ -177,7 +179,7 @@ struct XPBar: View {
                 Capsule().fill(Color.black.opacity(0.35))
                 Capsule()
                     .fill(LinearGradient(colors: [color, color.opacity(0.7)], startPoint: .top, endPoint: .bottom))
-                    .frame(width: max(height, geo.size.width * min(max(progress, 0), 1)))
+                    .frame(width: max(height, geo.size.width * CGFloat(min(max(progress, 0), 1))))
                     .overlay(alignment: .top) {
                         Capsule().fill(.white.opacity(0.35)).frame(height: height * 0.3).padding(.horizontal, 4).padding(.top, 2)
                     }
@@ -253,12 +255,13 @@ struct ConfettiBurst: View {
                     let seed = Double(i) * 7.31
                     let angle = -Double.pi / 2 + (sin(seed) * 0.9)
                     let speed = 380 + (cos(seed * 1.7) * 0.5 + 0.5) * 420
-                    let vx = cos(angle) * speed
-                    let vy = sin(angle) * speed
-                    let x = size.width / 2 + vx * elapsed
-                    let y = size.height * 0.55 + vy * elapsed + 0.5 * 900 * elapsed * elapsed
-                    let spin = elapsed * (4 + seed.truncatingRemainder(dividingBy: 5))
-                    let s = 6 + (sin(seed * 2.3) * 0.5 + 0.5) * 6
+                    let vx: Double = cos(angle) * speed
+                    let vy: Double = sin(angle) * speed
+                    let fall: Double = 0.5 * 900 * elapsed * elapsed
+                    let x = CGFloat(Double(size.width) / 2 + vx * elapsed)
+                    let y = CGFloat(Double(size.height) * 0.55 + vy * elapsed + fall)
+                    let spin = CGFloat(elapsed * (4 + seed.truncatingRemainder(dividingBy: 5)))
+                    let s = CGFloat(6 + (sin(seed * 2.3) * 0.5 + 0.5) * 6)
                     var tri = Path()
                     tri.move(to: CGPoint(x: 0, y: -s))
                     tri.addLine(to: CGPoint(x: s, y: s))
@@ -299,7 +302,7 @@ struct StepPips: View {
                     .frame(height: 14)
                     Text(labels[i])
                         .font(.system(size: 9, weight: .bold, design: .rounded))
-                        .foregroundStyle(i == current ? .white : .white.opacity(0.5))
+                        .foregroundStyle(i == current ? Color.white : Color.white.opacity(0.5))
                 }
                 if i < labels.count - 1 {
                     Capsule()

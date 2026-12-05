@@ -96,7 +96,9 @@ struct MaskEditorView: View {
         .task { await draft.runMaskingIfNeeded() }
         .onChange(of: draft.fishCutout.map { $0.hashValue }) {
             withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { cutoutBounce = true }
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.6).delay(0.12)) { cutoutBounce = false }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { cutoutBounce = false }
+            }
         }
     }
 

@@ -43,8 +43,8 @@ final class CatchDraft: ObservableObject {
     /// Total length in meters from the text field, if it parses.
     var lengthMeters: Double? {
         let cleaned = lengthInchesText.replacingOccurrences(of: ",", with: ".")
-        guard let inches = Double(cleaned), inches > 0 else { return nil }
-        return UnitMath.meters(fromInches: inches)
+        guard let value = Double(cleaned), value > 0 else { return nil }
+        return Units.metric ? value / 100 : UnitMath.meters(fromInches: value)
     }
 
     var lengthWasMeasured: Bool {
@@ -157,7 +157,8 @@ final class CatchDraft: ObservableObject {
     }
 
     func setMeasuredLength(meters: Double) {
-        let text = String(format: "%.1f", UnitMath.inches(fromMeters: meters))
+        let value = Units.metric ? meters * 100 : UnitMath.inches(fromMeters: meters)
+        let text = String(format: "%.1f", value)
         measuredLengthText = text
         lengthInchesText = text
     }

@@ -47,6 +47,7 @@ public enum Copy {
     public static let species = "Species"
     public static let length = "Length"
     public static let lengthInches = "Length (inches)"
+    public static let lengthCentimeters = "Length (cm)"
     public static let lengthMeasured = "Measured with LiDAR"
     public static let lengthManual = "You'll need to type this one in"
     public static let weightEstimate = "Estimated weight"
@@ -122,7 +123,7 @@ public enum Copy {
             sortBySpecies, sortByLength, testTank, captureTitle, captureHint, captureDepthOn, captureDepthOff,
             captureNoCamera, capturePickPhoto, captureShutter, captureRelease, cancel, back, maskTitle, maskHint,
             maskReset, maskNext, maskWorking, maskEmpty, maskPreview, keypointTitle, keypointHint,
-            keypointRedetect, keypointNext, detailsTitle, species, length, lengthInches, lengthMeasured,
+            keypointRedetect, keypointNext, detailsTitle, species, length, lengthInches, lengthCentimeters, lengthMeasured,
             lengthManual, weightEstimate, weightDisclaimer, date, location, locationNone, locationFound, lure,
             lurePlaceholder, weather, weatherPlaceholder, notes, notesPlaceholder, buildTrophy, buildFailed,
             viewInAR, exportUSDZ, exportSTL, deleteCatch, deleteConfirm, lengthLabel, weightLabel, noModel,

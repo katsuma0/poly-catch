@@ -45,9 +45,11 @@ struct BuildingView: View {
             start = Date()
             withAnimation(.easeInOut(duration: 1.6)) { progress = 0.92 }
         }
-        .task {
+        .task(id: failed) {
+            // Only tick while building. Restarts (and stops) when `failed` flips.
+            guard !failed else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 650_000_000)
+                do { try await Task.sleep(nanoseconds: 650_000_000) } catch { break }
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { index += 1 }
                 Haptics.tick()
                 SoundFX.tick.play(volume: 0.3)
@@ -104,8 +106,8 @@ struct ShardFish: View {
                 path.addLine(to: pts[2])
                 path.closeSubpath()
                 let center = CGPoint(x: (pts[0].x + pts[1].x + pts[2].x) / 3, y: (pts[0].y + pts[1].y + pts[2].y) / 3)
-                let transform = CGAffineTransform(translationX: center.x + dx, y: center.y + dy)
-                    .rotated(by: spin)
+                let transform = CGAffineTransform(translationX: center.x + CGFloat(dx), y: center.y + CGFloat(dy))
+                    .rotated(by: CGFloat(spin))
                     .translatedBy(x: -center.x, y: -center.y)
                 let alpha = raw * max(0, 1 - exit)
                 context.fill(path.applying(transform), with: .color(Self.palette[i % Self.palette.count].opacity(alpha)))

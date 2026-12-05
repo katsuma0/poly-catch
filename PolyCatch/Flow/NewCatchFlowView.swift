@@ -34,44 +34,48 @@ struct NewCatchFlowView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            Group {
-                switch step {
-                case .capture:
-                    CaptureView(onCapture: { result in
-                        draft.accept(result)
-                        showReleaseNote = true
-                        go(.mask)
-                    }, onCancel: { dismiss() })
-                case .mask:
-                    stepContainer(title: Copy.maskTitle) {
-                        MaskEditorView(draft: draft) { go(.keypoints) }
-                    }
-                case .keypoints:
-                    stepContainer(title: Copy.keypointTitle) {
-                        KeypointEditorView(draft: draft) {
-                            draft.measureLengthIfPossible()
-                            go(.details)
+            // Drop the step screens once the reveal is up so the build screen's
+            // tick loop (sound and haptics) stops under it.
+            if reveal == nil {
+                Group {
+                    switch step {
+                    case .capture:
+                        CaptureView(onCapture: { result in
+                            draft.accept(result)
+                            showReleaseNote = true
+                            go(.mask)
+                        }, onCancel: { dismiss() })
+                    case .mask:
+                        stepContainer(title: Copy.maskTitle) {
+                            MaskEditorView(draft: draft) { go(.keypoints) }
                         }
-                    }
-                case .details:
-                    stepContainer(title: Copy.detailsTitle) {
-                        DetailsFormView(draft: draft, location: location, buildTitle: Copy.buildTrophy) {
-                            go(.building)
+                    case .keypoints:
+                        stepContainer(title: Copy.keypointTitle) {
+                            KeypointEditorView(draft: draft) {
+                                draft.measureLengthIfPossible()
+                                go(.details)
+                            }
                         }
+                    case .details:
+                        stepContainer(title: Copy.detailsTitle) {
+                            DetailsFormView(draft: draft, location: location, buildTitle: Copy.buildTrophy) {
+                                go(.building)
+                            }
+                        }
+                    case .building:
+                        BuildingView(failed: buildFailed) {
+                            buildFailed = false
+                            go(.keypoints)
+                        }
+                        .task { await build() }
                     }
-                case .building:
-                    BuildingView(failed: buildFailed) {
-                        buildFailed = false
-                        go(.keypoints)
-                    }
-                    .task { await build() }
                 }
+                .id(step)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                    removal: .move(edge: .leading).combined(with: .opacity)
+                ))
             }
-            .id(step)
-            .transition(.asymmetric(
-                insertion: .move(edge: .trailing).combined(with: .opacity),
-                removal: .move(edge: .leading).combined(with: .opacity)
-            ))
 
             if let reveal {
                 CatchRevealView(info: reveal) { dismiss() }

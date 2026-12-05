@@ -105,7 +105,7 @@ struct CatchDetailView: View {
         }
         .task {
             // Write export files after the screen is up so opening it stays snappy.
-            guard exports == nil, let loaded = record.mesh else { return }
+            guard exports == nil, let loaded = mesh ?? record.mesh else { return }
             try? await Task.sleep(nanoseconds: 300_000_000)
             withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                 exports = ExportFiles.make(for: record, mesh: loaded)

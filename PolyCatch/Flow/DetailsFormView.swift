@@ -31,9 +31,9 @@ struct DetailsFormView: View {
 
             Section {
                 HStack {
-                    Text(Copy.lengthInches)
+                    Text(Units.metric ? Copy.lengthCentimeters : Copy.lengthInches)
                     Spacer()
-                    TextField("18.5", text: $draft.lengthInchesText)
+                    TextField(Units.metric ? "47.0" : "18.5", text: $draft.lengthInchesText)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 120)

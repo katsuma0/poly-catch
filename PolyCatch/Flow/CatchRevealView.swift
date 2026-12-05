@@ -181,7 +181,7 @@ struct CatchRevealView: View {
     }
 
     /// The reveal sequence, beat by beat.
-    private func play() async {
+    @MainActor private func play() async {
         barProgress = Progression.levelProgress(forXP: info.xpBefore)
         await sleep(0.15)
         phase = 1
