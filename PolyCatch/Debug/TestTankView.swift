@@ -78,11 +78,11 @@ struct TestTankView: View {
     private func resultView(_ r: TestTankResult) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Stage times").font(Theme.body())
-            ForEach(r.timings, id: \.0) { name, ms in
+            ForEach(r.timings) { timing in
                 HStack {
-                    Text(name)
+                    Text(timing.name)
                     Spacer()
-                    Text(String(format: "%.0f ms", ms)).monospacedDigit()
+                    Text(String(format: "%.0f ms", timing.milliseconds)).monospacedDigit()
                 }
                 .font(.footnote)
             }
@@ -161,9 +161,15 @@ struct SampleFish: Identifiable {
     }
 }
 
+struct StageTiming: Identifiable {
+    let name: String
+    let milliseconds: Double
+    var id: String { name }
+}
+
 struct TestTankResult {
     let sample: SampleFish
-    let timings: [(String, Double)]
+    let timings: [StageTiming]
     let usedVision: Bool
     let regionCount: Int
     let overlay: CGImage?
@@ -180,11 +186,11 @@ final class TestTankRunner: ObservableObject {
     func run(_ sample: SampleFish) async {
         isRunning = true
         defer { isRunning = false }
-        var timings: [(String, Double)] = []
+        var timings: [StageTiming] = []
         func time<T>(_ name: String, _ work: () async -> T) async -> T {
             let start = Date()
             let value = await work()
-            timings.append((name, Date().timeIntervalSince(start) * 1000))
+            timings.append(StageTiming(name: name, milliseconds: Date().timeIntervalSince(start) * 1000))
             return value
         }
 
