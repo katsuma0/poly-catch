@@ -78,7 +78,8 @@ public enum DailyQuests {
     /// Three quests for the day containing `date`. Same day, same quests, on every device.
     public static func quests(for date: Date, calendar: Calendar = .current) -> [Quest] {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        var rng = SeededRandom(seed: UInt64((parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)))
+        let year: Int = parts.year ?? 0, month: Int = parts.month ?? 0, day: Int = parts.day ?? 0
+        var rng = SeededRandom(seed: UInt64(year * 10_000 + month * 100 + day))
 
         let first = Quest(kind: .landAny(count: 1), xp: 50)
 
@@ -118,8 +119,8 @@ public enum DailyQuests {
     public static var catalogTitles: [String] {
         var kinds: [Quest.Kind] = [.landAny(count: 1), .landAny(count: 3), .beforeHour(8), .afterHour(18),
                                    .rarityAtLeast(.nice), .speciesCount(2)]
-        kinds += Species.allCases.map { .landSpecies($0) }
-        kinds += [14, 16, 18, 20].map { .lengthOver(inches: $0) }
+        kinds += Species.allCases.map { Quest.Kind.landSpecies($0) }
+        kinds += [14, 16, 18, 20].map { Quest.Kind.lengthOver(inches: $0) }
         return kinds.map { Quest(kind: $0, xp: 0).title }
     }
 

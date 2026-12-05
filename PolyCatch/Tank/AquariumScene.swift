@@ -60,7 +60,7 @@ final class Aquarium: NSObject, SCNSceneRendererDelegate {
     """
 
     init(fish: [(id: UUID, mesh: FishMesh)]) {
-        let lengths = fish.map { Self.length(of: $0.mesh) }
+        let lengths = fish.map { Aquarium.length(of: $0.mesh) }
         let longest = max(lengths.max() ?? 0.4, 0.3)
         let hx = max(0.8, longest * 1.9)
         halfExtents = SIMD3(hx, hx * 0.55, hx * 0.5)
@@ -172,8 +172,9 @@ final class Aquarium: NSObject, SCNSceneRendererDelegate {
         sun.light?.color = UIColor(red: 1.0, green: 0.97, blue: 0.9, alpha: 1)
         sun.eulerAngles = SCNVector3(-Float.pi / 2.4, Float.pi / 6, 0)
         sun.runAction(.repeatForever(.customAction(duration: 1) { node, _ in
-            let t = CACurrentMediaTime()
-            node.light?.intensity = CGFloat(850 + 120 * sin(t * 1.7) + 60 * sin(t * 4.3))
+            let t: Double = CACurrentMediaTime()
+            let shimmer: Double = 850 + 120 * sin(t * 1.7) + 60 * sin(t * 4.3)
+            node.light?.intensity = CGFloat(shimmer)
         }))
         scene.rootNode.addChildNode(sun)
 
@@ -301,9 +302,10 @@ final class Aquarium: NSObject, SCNSceneRendererDelegate {
             pellet.segmentCount = 6
             pellet.firstMaterial = Self.flat(UIColor(red: 0.85, green: 0.45, blue: 0.2, alpha: 1))
             let node = SCNNode(geometry: pellet)
-            node.simdPosition = center + SIMD3(random(-1...1), 0, random(-1...1)) * halfExtents.x * 0.08
+            let jitter = SIMD3<Float>(random(-1...1), 0, random(-1...1))
+            node.simdPosition = center + jitter * (halfExtents.x * 0.08)
             scene.rootNode.addChildNode(node)
-            pellets.append((node, 0))
+            pellets.append((node: node, age: 0))
         }
     }
 

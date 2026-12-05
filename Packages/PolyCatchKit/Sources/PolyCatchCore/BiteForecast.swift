@@ -65,7 +65,7 @@ public struct BiteForecast: Equatable, Sendable {
         default: rating = .slow
         }
 
-        let next = inWindow ? nil : events
+        let next: Date? = inWindow ? nil : events
             .map { $0.date.addingTimeInterval(-windowHalfWidth) }
             .filter { $0 > date }
             .min()

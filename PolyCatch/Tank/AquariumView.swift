@@ -98,7 +98,7 @@ struct AquariumView: View {
             Spacer()
             VStack(spacing: 2) {
                 Text(Copy.tankTitle).gameTitle(22)
-                Text(Copy.tankCount(min(records.count, Self.capacity)))
+                Text(Copy.tankCount(aquarium?.swimmers.count ?? 0))
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.white.opacity(0.75))
             }
@@ -153,7 +153,7 @@ struct HungerChip: View {
         Image(systemName: fed ? "checkmark.seal.fill" : "exclamationmark.bubble.fill")
             .font(.system(size: 20, weight: .bold))
             .foregroundStyle(fed ? Color.green : Theme.accent)
-            .rotationEffect(.degrees(!fed && wobble ? 12 : -12))
+            .rotationEffect(.degrees(fed ? 0 : (wobble ? 12 : -12)))
             .animation(fed ? .default : .easeInOut(duration: 0.35).repeatForever(autoreverses: true), value: wobble)
             .onAppear { wobble = true }
             .accessibilityLabel(fed ? Copy.tankFed : Copy.tankHungry)

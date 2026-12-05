@@ -22,7 +22,7 @@ struct ShelfView: View {
         records
             .filter { $0.latitude != nil && $0.longitude != nil }
             .max { $0.caughtAt < $1.caughtAt }
-            .map { ($0.latitude!, $0.longitude!) }
+            .map { (latitude: $0.latitude!, longitude: $0.longitude!) }
     }
 
     private var fedToday: Bool {
