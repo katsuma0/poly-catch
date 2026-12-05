@@ -17,26 +17,36 @@ struct Mascot: View {
     private static let bellyShades: [Double] = [0.3, 0.24, 0.38, 0.27, 0.33, 0.22]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animated)) { timeline in
-            let t = animated ? timeline.date.timeIntervalSinceReferenceDate : 0
-            Canvas { context, canvasSize in
-                draw(in: &context, size: canvasSize, time: t)
+        Group {
+            if animated {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+                    canvas(time: timeline.date.timeIntervalSinceReferenceDate)
+                }
+            } else {
+                // No TimelineView here, so ImageRenderer (brag card) gets a plain static Canvas.
+                canvas(time: 0)
             }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
+    private func canvas(time t: Double) -> some View {
+        Canvas { context, canvasSize in
+            draw(in: &context, size: canvasSize, time: t)
+        }
+    }
+
     private func draw(in context: inout GraphicsContext, size: CGSize, time t: Double) {
-        let s = size.width
-        let bob = CGFloat(sin(t * 2.2)) * s * 0.03
+        let s = Double(size.width)
+        let bob = sin(t * 2.2) * s * 0.03
         let tilt = sin(t * 1.1) * 0.05
         context.translateBy(x: s / 2, y: s / 2 + bob)
         context.rotate(by: .radians(tilt))
         context.translateBy(x: -s / 2, y: -s / 2)
 
         func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * s, y: y * s) }
-        func pt(_ q: CGPoint) -> CGPoint { CGPoint(x: q.x * s, y: q.y * s) }
+        func pt(_ q: CGPoint) -> CGPoint { CGPoint(x: Double(q.x) * s, y: Double(q.y) * s) }
         func tri(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> Path {
             var path = Path()
             path.move(to: a); path.addLine(to: b); path.addLine(to: c); path.closeSubpath()

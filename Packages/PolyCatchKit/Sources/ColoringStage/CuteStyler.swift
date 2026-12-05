@@ -66,18 +66,29 @@ public enum CuteStyler {
         let r = options.eyeSize * fork
         let base = surfaceZ + r * 0.1
         let parts: [(center: SIMD3<Float>, radii: SIMD3<Float>, color: RGB)] = [
-            (SIMD3(eyeX, eyeY, base), SIMD3(r, r, r * 0.55), eyeWhite),
-            (SIMD3(eyeX - 0.14 * r, eyeY - 0.02 * r, base + 0.36 * r), SIMD3(0.62 * r, 0.62 * r, 0.32 * r), pupil),
-            (SIMD3(eyeX - 0.32 * r, eyeY + 0.3 * r, base + 0.62 * r), SIMD3(0.22 * r, 0.22 * r, 0.12 * r), eyeWhite),
+            (SIMD3<Float>(eyeX, eyeY, base), SIMD3<Float>(r, r, r * 0.55), eyeWhite),
+            (SIMD3<Float>(eyeX - 0.14 * r, eyeY - 0.02 * r, base + 0.36 * r),
+             SIMD3<Float>(0.62 * r, 0.62 * r, 0.32 * r), pupil),
+            (SIMD3<Float>(eyeX - 0.32 * r, eyeY + 0.3 * r, base + 0.62 * r),
+             SIMD3<Float>(0.22 * r, 0.22 * r, 0.12 * r), eyeWhite),
         ]
         for part in parts {
-            for side: Float in [1, -1] {
-                var center = part.center
-                center.z *= side
-                append(ellipsoid(center: center, radii: part.radii), color: part.color, to: &out)
-            }
+            // Build the +z eye, then reflect it exactly so both sides are true mirror images.
+            let piece = ellipsoid(center: part.center, radii: part.radii)
+            append(piece, color: part.color, to: &out)
+            append(mirroredZ(piece), color: part.color, to: &out)
         }
         return out
+    }
+
+    /// Reflects a part through the z = 0 plane, flipping winding so faces still point out.
+    /// Swapping the first two corners (rather than the last two) keeps the centroid sum in the
+    /// same order, so mirrored centroids match bit for bit.
+    static func mirroredZ(_ part: (positions: [SIMD3<Float>], triangles: [FishMesh.Triangle]))
+        -> (positions: [SIMD3<Float>], triangles: [FishMesh.Triangle]) {
+        let positions = part.positions.map { SIMD3<Float>($0.x, $0.y, -$0.z) }
+        let triangles = part.triangles.map { FishMesh.Triangle($0.b, $0.a, $0.c) }
+        return (positions, triangles)
     }
 
     /// Outermost side-facing surface near (x, y), on the +z side.

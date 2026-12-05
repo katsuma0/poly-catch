@@ -24,8 +24,16 @@ struct ShelfView: View {
 
     private var visibleRecords: [CatchRecord] {
         let sorted = sort.sorted(records)
-        guard let filter else { return sorted }
+        guard let filter = activeFilter else { return sorted }
         return sorted.filter { $0.species == filter }
+    }
+
+    /// The chosen species, but only while the filter bar is showing and that species is still on the shelf.
+    /// Deleting or re-tagging the last fish of a species would otherwise leave an empty grid you can't clear.
+    private var activeFilter: Species? {
+        guard let filter else { return nil }
+        let caught = Set(records.map(\.species))
+        return caught.count > 1 && caught.contains(filter) ? filter : nil
     }
 
     /// The longest fish of each species you've logged.
@@ -362,7 +370,8 @@ struct SpeciesFilterBar: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip(title: Copy.filterAll, count: records.count, color: Theme.accent, active: selection == nil) {
+                chip(title: Copy.filterAll, count: records.count, color: Theme.accent,
+                     active: selection.map { !species.contains($0) } ?? true) {
                     selection = nil
                 }
                 ForEach(species) { s in
