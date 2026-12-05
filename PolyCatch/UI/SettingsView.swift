@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("settings.sound") private var sound = true
     @AppStorage("settings.haptics") private var haptics = true
+    @AppStorage("settings.metric") private var metric = false
     @AppStorage("hint.maskTap") private var maskHintSeen = false
     @AppStorage("hint.dotDrag") private var dragHintSeen = false
     @State private var hintsReset = false
@@ -21,6 +22,10 @@ struct SettingsView: View {
                         Label(Copy.settingsHaptics, systemImage: "hand.tap.fill")
                     }
                     .onChange(of: haptics) { Haptics.thud() }
+                    Toggle(isOn: $metric) {
+                        Label(Copy.settingsUnits, systemImage: "ruler.fill")
+                    }
+                    .onChange(of: metric) { Haptics.tick() }
                 }
                 Section {
                     Button {

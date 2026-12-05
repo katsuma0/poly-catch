@@ -46,7 +46,7 @@ struct DetailsFormView: View {
                     HStack {
                         Text(Copy.weightEstimate)
                         Spacer()
-                        Text(UnitMath.poundsOunces(fromKilograms:
+                        Text(Units.weight(
                             WeightEstimator.estimatedKilograms(species: draft.species, lengthMeters: meters)))
                             .font(Theme.body())
                             .foregroundStyle(Theme.accent)

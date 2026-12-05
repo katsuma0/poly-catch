@@ -15,7 +15,7 @@ struct TestTankView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Theme.background
+                WaterBackground(bubbles: false)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         Text(Copy.testTankHint)
@@ -30,7 +30,13 @@ struct TestTankView: View {
                             HStack(spacing: 12) {
                                 ForEach(runner.samples) { sample in
                                     Button {
-                                        Task { await runner.run(sample) }
+                                        Haptics.tap()
+                                        SoundFX.pop.play(volume: 0.4)
+                                        Task {
+                                            await runner.run(sample)
+                                            Haptics.success()
+                                            SoundFX.coin.play(volume: 0.5)
+                                        }
                                     } label: {
                                         VStack {
                                             Image(uiImage: sample.image)
@@ -45,20 +51,26 @@ struct TestTankView: View {
                                         .background(RoundedRectangle(cornerRadius: 14)
                                             .fill(runner.current?.sample.id == sample.id ? Theme.accent.opacity(0.4) : Theme.card))
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(SquishyButtonStyle())
+                                    .disabled(runner.isRunning)
                                 }
                             }
                         }
 
                         if runner.isRunning {
                             ProgressView(Copy.buildingSteps[0])
+                                .transition(.opacity)
                         }
 
                         if let result = runner.current {
                             resultView(result)
+                                .id(result.sample.id + "\(result.mesh.triangleCount)")
+                                .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
+                                                        removal: .opacity))
                         }
                     }
                     .padding()
+                    .animation(.spring(response: 0.5, dampingFraction: 0.8), value: runner.isRunning)
                 }
             }
             .navigationTitle(Copy.testTank)
@@ -78,13 +90,17 @@ struct TestTankView: View {
     private func resultView(_ r: TestTankResult) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Stage times").font(Theme.body())
+            let slowest = max(r.timings.map(\.milliseconds).max() ?? 1, 1)
             ForEach(r.timings) { timing in
-                HStack {
-                    Text(timing.name)
-                    Spacer()
-                    Text(String(format: "%.0f ms", timing.milliseconds)).monospacedDigit()
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(timing.name)
+                        Spacer()
+                        Text(String(format: "%.0f ms", timing.milliseconds)).monospacedDigit()
+                    }
+                    .font(.footnote.weight(.semibold))
+                    XPBar(progress: timing.milliseconds / slowest, height: 8)
                 }
-                .font(.footnote)
             }
             Text("Segmenter: \(r.usedVision ? "Vision" : "color fallback"), \(r.regionCount) regions, \(r.mesh.triangleCount) triangles")
                 .font(.footnote)

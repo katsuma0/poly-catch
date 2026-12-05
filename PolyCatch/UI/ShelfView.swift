@@ -6,6 +6,7 @@ import PolyCatchCore
 struct ShelfView: View {
     @Query private var records: [CatchRecord]
     @AppStorage("shelfSort") private var sortRaw = ShelfSort.date.rawValue
+    @AppStorage("settings.metric") private var metric = false
     @State private var showingNewCatch = false
     @State private var showingTestTank = false
     @State private var showingBadges = false
@@ -45,6 +46,7 @@ struct ShelfView: View {
                     }
                     .padding()
                     .padding(.bottom, 100)
+                    .id(metric)
                     .animation(.spring(response: 0.45, dampingFraction: 0.8), value: sortRaw)
                 }
 
@@ -163,7 +165,7 @@ struct AnglerCard: View {
                     Spacer()
                     stat(Copy.statSpecies, "\(Set(summaries.map(\.species)).count)/\(Species.allCases.count)")
                     Spacer()
-                    stat(Copy.statBiggest, biggest.map { UnitMath.inchesString(fromMeters: $0.lengthMeters) } ?? "-")
+                    stat(Copy.statBiggest, biggest.map { Units.length($0.lengthMeters) } ?? "-")
                 }
             }
             .padding()
@@ -266,10 +268,10 @@ struct TrophyCard: View {
                 .font(Theme.body(15))
                 .lineLimit(1)
             HStack {
-                Text(UnitMath.inchesString(fromMeters: record.lengthMeters))
+                Text(Units.length(record.lengthMeters))
                     .foregroundStyle(rarity.color)
                 Spacer()
-                Text(UnitMath.poundsOunces(fromKilograms: record.estimatedWeightKg))
+                Text(Units.weight(record.estimatedWeightKg))
             }
             .font(.system(size: 13, weight: .bold, design: .rounded))
             .foregroundStyle(.secondary)

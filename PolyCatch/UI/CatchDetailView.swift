@@ -150,9 +150,9 @@ struct CatchDetailView: View {
     private var statsCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                stat(Copy.lengthLabel, UnitMath.inchesString(fromMeters: record.lengthMeters))
+                stat(Copy.lengthLabel, Units.length(record.lengthMeters))
                 Spacer()
-                stat(Copy.weightLabel, UnitMath.poundsOunces(fromKilograms: record.estimatedWeightKg))
+                stat(Copy.weightLabel, Units.weight(record.estimatedWeightKg))
             }
             Text(record.lengthSource == "lidar" ? Copy.lengthMeasured : Copy.lengthManual)
                 .font(.footnote)

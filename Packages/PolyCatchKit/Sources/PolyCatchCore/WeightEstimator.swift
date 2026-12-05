@@ -41,4 +41,23 @@ public enum UnitMath {
     public static func inchesString(fromMeters m: Double) -> String {
         String(format: "%.1f in", inches(fromMeters: m))
     }
+
+    /// "47.0 cm" style string.
+    public static func centimetersString(fromMeters m: Double) -> String {
+        String(format: "%.1f cm", m * 100)
+    }
+
+    /// "850 g" under a kilo, "2.35 kg" above.
+    public static func kilogramsString(fromKilograms kg: Double) -> String {
+        if kg < 1 { return "\(Int((kg * 1000).rounded())) g" }
+        return String(format: "%.2f kg", kg)
+    }
+
+    public static func lengthString(fromMeters m: Double, metric: Bool) -> String {
+        metric ? centimetersString(fromMeters: m) : inchesString(fromMeters: m)
+    }
+
+    public static func weightString(fromKilograms kg: Double, metric: Bool) -> String {
+        metric ? kilogramsString(fromKilograms: kg) : poundsOunces(fromKilograms: kg)
+    }
 }

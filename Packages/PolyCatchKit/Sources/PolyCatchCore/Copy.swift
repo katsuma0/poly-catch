@@ -112,7 +112,7 @@ public enum Copy {
     public static let settingsHaptics = "Haptics"
     public static let settingsHints = "Show the tips again"
     public static let settingsHintsDone = "Tips are back. You'll see them next catch."
-    public static let settingsUnits = "Show lengths in centimeters"
+    public static let settingsUnits = "Go metric (cm and kg)"
     public static let done = "Done"
 
     /// All strings, for linting.

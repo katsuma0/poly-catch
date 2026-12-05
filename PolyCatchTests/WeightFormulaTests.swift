@@ -50,4 +50,12 @@ final class WeightFormulaTests: XCTestCase {
         XCTAssertEqual(UnitMath.poundsOunces(fromKilograms: UnitMath.kilogramsPerPound * 0.5), "8 oz")
         XCTAssertEqual(UnitMath.inchesString(fromMeters: 0.254), "10.0 in")
     }
+
+    func testMetricFormatting() {
+        XCTAssertEqual(UnitMath.centimetersString(fromMeters: 0.47), "47.0 cm")
+        XCTAssertEqual(UnitMath.kilogramsString(fromKilograms: 0.85), "850 g")
+        XCTAssertEqual(UnitMath.kilogramsString(fromKilograms: 2.5), "2.50 kg")
+        XCTAssertEqual(UnitMath.lengthString(fromMeters: 0.254, metric: false), "10.0 in")
+        XCTAssertEqual(UnitMath.weightString(fromKilograms: 0.85, metric: true), "850 g")
+    }
 }

@@ -79,7 +79,7 @@ struct CatchRevealView: View {
 
                     VStack(spacing: 4) {
                         Text(info.catchSummary.species.displayName).gameTitle(24)
-                        Text("\(UnitMath.inchesString(fromMeters: info.catchSummary.lengthMeters))  \u{2022}  \(UnitMath.poundsOunces(fromKilograms: WeightEstimator.estimatedKilograms(species: info.catchSummary.species, lengthMeters: info.catchSummary.lengthMeters)))")
+                        Text("\(Units.length(info.catchSummary.lengthMeters))  \u{2022}  \(Units.weight(WeightEstimator.estimatedKilograms(species: info.catchSummary.species, lengthMeters: info.catchSummary.lengthMeters)))")
                             .font(Theme.body(17))
                             .foregroundStyle(.secondary)
                     }
