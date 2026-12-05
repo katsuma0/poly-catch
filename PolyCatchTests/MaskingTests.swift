@@ -82,7 +82,7 @@ final class MaskingTests: XCTestCase {
 
         let mask = result.initialMask
         // The suggestion should hide the skin colored hand.
-        let handCenter = fish.nose + fish.axis * (fish.length * 0.35) - fish.up * (fish.length * 0.2)
+        let handCenter = fish.nose + fish.axis * (fish.length * 0.35) - fish.up * (fish.length * 0.1)
         XCTAssertFalse(mask[Int(handCenter.x), Int(handCenter.y)], "hand should be excluded by default")
 
         // Most of the true fish should survive.
