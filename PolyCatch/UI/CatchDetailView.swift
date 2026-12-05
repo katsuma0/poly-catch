@@ -11,6 +11,7 @@ struct CatchDetailView: View {
     @State private var confirmingDelete = false
     @State private var arURL: URL?
     @State private var mesh: FishMesh?
+    @State private var exports: ExportFiles?
 
     var body: some View {
         ZStack {
@@ -22,6 +23,18 @@ struct CatchDetailView: View {
                             .frame(height: 340)
                         Button(Copy.viewInAR) { openAR(mesh) }
                             .buttonStyle(ChunkyButtonStyle())
+                        if let exports {
+                            HStack(spacing: 12) {
+                                ShareLink(item: exports.usdz) {
+                                    Label(Copy.exportUSDZ, systemImage: "cube")
+                                }
+                                .buttonStyle(ChunkyButtonStyle(color: Theme.shallowWater))
+                                ShareLink(item: exports.stl) {
+                                    Label(Copy.exportSTL, systemImage: "printer")
+                                }
+                                .buttonStyle(ChunkyButtonStyle(color: Theme.shallowWater))
+                            }
+                        }
                     } else {
                         Text(Copy.noModel)
                             .font(Theme.body())
@@ -39,7 +52,10 @@ struct CatchDetailView: View {
         }
         .navigationTitle(record.species.displayName)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { if mesh == nil { mesh = record.mesh } }
+        .onAppear {
+            if mesh == nil { mesh = record.mesh }
+            if exports == nil, let mesh { exports = ExportFiles.make(for: record, mesh: mesh) }
+        }
         .fullScreenCover(isPresented: Binding(get: { arURL != nil }, set: { if !$0 { arURL = nil } })) {
             if let arURL {
                 ARQuickLookView(url: arURL) { self.arURL = nil }
@@ -55,13 +71,12 @@ struct CatchDetailView: View {
     }
 
     private func openAR(_ mesh: FishMesh) {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PolyCatch-\(record.id.uuidString).usdz")
-        do {
-            try USDZExporter.export(fish: mesh, to: url, withPedestal: true)
-            arURL = url
-        } catch {
-            arURL = nil
+        if let exports {
+            arURL = exports.usdz
+            return
         }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PolyCatch-\(record.id.uuidString).usdz")
+        arURL = (try? USDZExporter.export(fish: mesh, to: url, withPedestal: true)) != nil ? url : nil
     }
 
     private var statsCard: some View {
@@ -115,6 +130,28 @@ struct CatchDetailView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(value).font(Theme.body())
+        }
+    }
+}
+
+/// USDZ and STL files written to the temp folder, ready to share.
+struct ExportFiles {
+    let usdz: URL
+    let stl: URL
+
+    static func make(for record: CatchRecord, mesh: FishMesh) -> ExportFiles? {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("PolyCatchExports", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stamp = record.caughtAt.formatted(.iso8601.year().month().day())
+        let base = "\(record.species.rawValue)-\(stamp)-\(record.id.uuidString.prefix(6))"
+        let usdz = dir.appendingPathComponent(base + ".usdz")
+        let stl = dir.appendingPathComponent(base + ".stl")
+        do {
+            try USDZExporter.export(fish: mesh, to: usdz, withPedestal: true)
+            try STLWriter.binary(STLWriter.trophy(mesh)).write(to: stl)
+            return ExportFiles(usdz: usdz, stl: stl)
+        } catch {
+            return nil
         }
     }
 }
