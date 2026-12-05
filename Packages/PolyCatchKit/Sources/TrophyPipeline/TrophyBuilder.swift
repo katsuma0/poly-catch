@@ -2,6 +2,7 @@ import Foundation
 import PolyCatchCore
 import KeypointStage
 import FittingStage
+import ColoringStage
 
 /// Everything the pipeline needs once you've confirmed the mask and dots.
 public struct TrophyInput: Sendable {
@@ -32,6 +33,9 @@ public enum TrophyBuilder {
         let profile = ProfileExtractor.profile(mask: input.mask, keypoints: input.keypoints)
         let template = library.template(for: input.species)
         let fit = TemplateFitter.fit(template, to: profile, totalLengthMeters: input.totalLengthMeters)
-        return TrophyBuild(mesh: fit.mesh, profile: profile, forkLengthMeters: fit.forkLengthMeters)
+        let colored = FaceColorSampler.colorize(fit.mesh, forkLengthMeters: fit.forkLengthMeters, image: input.image,
+                                                mask: input.mask, keypoints: input.keypoints,
+                                                fallback: input.species.fallbackColor)
+        return TrophyBuild(mesh: colored, profile: profile, forkLengthMeters: fit.forkLengthMeters)
     }
 }
