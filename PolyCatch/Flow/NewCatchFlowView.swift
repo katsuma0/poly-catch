@@ -98,6 +98,7 @@ struct NewCatchFlowView: View {
 
     private func go(_ next: Step) {
         Haptics.tap()
+        SoundFX.whoosh.play(volume: 0.35)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { step = next }
     }
 

@@ -113,6 +113,8 @@ struct CaptureView: View {
     private func snap() {
         let orientation = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.interfaceOrientation ?? .portrait
         guard let result = controller.capture(interfaceOrientation: orientation) else { return }
+        SoundFX.shutter.play()
+        Haptics.thud()
         withAnimation(.easeOut(duration: 0.1)) { flash = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             flash = false

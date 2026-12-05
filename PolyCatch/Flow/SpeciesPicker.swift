@@ -12,6 +12,7 @@ struct SpeciesPicker: View {
                     let selected = species == selection
                     Button {
                         Haptics.tick()
+                        SoundFX.pop.play(volume: 0.4)
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) { selection = species }
                     } label: {
                         VStack(spacing: 6) {
@@ -100,6 +101,9 @@ struct RarityMeter: View {
             XPBar(progress: progress, color: rarity.color, height: 10)
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.6), value: rarity)
-        .onChange(of: rarity) { Haptics.success() }
+        .onChange(of: rarity) {
+            Haptics.success()
+            SoundFX.coin.play(volume: 0.5)
+        }
     }
 }

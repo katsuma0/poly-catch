@@ -9,6 +9,7 @@ struct ShelfView: View {
     @State private var showingNewCatch = false
     @State private var showingTestTank = false
     @State private var showingBadges = false
+    @State private var showingSettings = false
     @State private var appeared = false
 
     private var sort: ShelfSort { ShelfSort(rawValue: sortRaw) ?? .date }
@@ -60,7 +61,12 @@ struct ShelfView: View {
             .navigationTitle(Copy.shelfTitle)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Label(Copy.settingsTitle, systemImage: "gearshape.fill")
+                    }
                     Button {
                         showingTestTank = true
                     } label: {
@@ -94,6 +100,10 @@ struct ShelfView: View {
             .sheet(isPresented: $showingBadges) {
                 BadgesView(summaries: records.map(\.summary))
                     .presentationDetents([.medium, .large])
+            }
+            .sheet(isPresented: $showingSettings) {
+                SettingsView()
+                    .presentationDetents([.medium])
             }
             .onAppear { appeared = true }
         }

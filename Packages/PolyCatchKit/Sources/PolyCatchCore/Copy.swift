@@ -106,6 +106,15 @@ public enum Copy {
     public static let tapHintFirst = "Psst. Tap your hand to cut it out."
     public static let dragHintFirst = "Grab a dot and drag it."
 
+    // Settings
+    public static let settingsTitle = "Tackle Settings"
+    public static let settingsSound = "Sound effects"
+    public static let settingsHaptics = "Haptics"
+    public static let settingsHints = "Show the tips again"
+    public static let settingsHintsDone = "Tips are back. You'll see them next catch."
+    public static let settingsUnits = "Show lengths in centimeters"
+    public static let done = "Done"
+
     /// All strings, for linting.
     public static var all: [String] {
         var out: [String] = [
@@ -120,6 +129,7 @@ public enum Copy {
             testTankHint, testTankRun, testTankEdit, testTankNoSamples,
             revealBanner, revealPB, revealLevelUp, revealBadge, revealDone, revealXP, anglerLevel, badgesTitle,
             badgesLocked, shelfStats, statCatches, statSpecies, statBiggest, tapHintFirst, dragHintFirst,
+            settingsTitle, settingsSound, settingsHaptics, settingsHints, settingsHintsDone, settingsUnits, done,
         ]
         out += buildingSteps
         out += stepLabels

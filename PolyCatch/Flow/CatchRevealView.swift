@@ -186,9 +186,12 @@ struct CatchRevealView: View {
         await sleep(0.15)
         phase = 1
         Haptics.thud()
+        SoundFX.whoosh.play()
         await sleep(0.7)
         phase = 2
         Haptics.thud()
+        SoundFX.stamp.play()
+        if info.rarity >= .trophy { SoundFX.fanfare.play() }
         if info.rarity >= .nice || info.isPersonalBest { confettiStart = Date() }
         await sleep(0.5)
         phase = 3
@@ -199,6 +202,7 @@ struct CatchRevealView: View {
                 xpShown += info.lines[i].amount
             }
             Haptics.tick()
+            SoundFX.coin.play(volume: 0.5)
         }
         await sleep(0.3)
         if info.levelAfter > info.levelBefore {
@@ -209,6 +213,7 @@ struct CatchRevealView: View {
                 showNewLevel = true
             }
             Haptics.success()
+            SoundFX.levelup.play()
             confettiStart = Date()
             barProgress = 0
             await sleep(0.1)
@@ -220,6 +225,9 @@ struct CatchRevealView: View {
         }
         await sleep(0.4)
         phase = 4
-        if !info.newBadges.isEmpty { Haptics.success() }
+        if !info.newBadges.isEmpty {
+            Haptics.success()
+            SoundFX.fanfare.play(volume: 0.5)
+        }
     }
 }

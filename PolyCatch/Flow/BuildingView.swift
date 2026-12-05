@@ -50,6 +50,7 @@ struct BuildingView: View {
                 try? await Task.sleep(nanoseconds: 650_000_000)
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { index += 1 }
                 Haptics.tick()
+                SoundFX.tick.play(volume: 0.3)
             }
         }
     }

@@ -38,6 +38,7 @@ struct KeypointEditorView: View {
                                             .onChanged { value in
                                                 if dragging != kind {
                                                     Haptics.tap()
+                                                    SoundFX.pop.play(volume: 0.4)
                                                     dragging = kind
                                                 }
                                                 let p = fit.toImage(value.location)

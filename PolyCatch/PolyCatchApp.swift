@@ -7,6 +7,7 @@ struct PolyCatchApp: App {
         WindowGroup {
             ShelfView()
                 .tint(Theme.accent)
+                .task { SoundFX.preload() }
         }
         .modelContainer(for: CatchRecord.self)
     }

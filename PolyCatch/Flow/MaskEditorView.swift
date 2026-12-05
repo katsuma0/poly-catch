@@ -109,7 +109,13 @@ struct MaskEditorView: View {
             return
         }
         let removing = !draft.selection.isExcluded(region)
-        removing ? Haptics.thud() : Haptics.tap()
+        if removing {
+            Haptics.thud()
+            SoundFX.snip.play()
+        } else {
+            Haptics.tap()
+            SoundFX.unsnip.play()
+        }
         let ripple = Ripple(point: location, color: removing ? .red : .green)
         ripples.append(ripple)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {

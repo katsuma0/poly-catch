@@ -6,12 +6,31 @@ import PolyCatchCore
 
 /// Tiny wrapper so every tap, snap, and level up has a little thump.
 enum Haptics {
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func thud() { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
-    static func soft() { UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.7) }
-    static func tick() { UISelectionFeedbackGenerator().selectionChanged() }
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+    static var isEnabled: Bool {
+        UserDefaults.standard.object(forKey: "settings.haptics") as? Bool ?? true
+    }
+
+    static func tap() { impact(.light) }
+    static func thud() { impact(.heavy) }
+    static func soft() { impact(.soft, intensity: 0.7) }
+
+    static func tick() {
+        guard isEnabled else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    static func success() { notify(.success) }
+    static func warning() { notify(.warning) }
+
+    private static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle, intensity: CGFloat = 1) {
+        guard isEnabled else { return }
+        UIImpactFeedbackGenerator(style: style).impactOccurred(intensity: intensity)
+    }
+
+    private static func notify(_ type: UINotificationFeedbackGenerator.FeedbackType) {
+        guard isEnabled else { return }
+        UINotificationFeedbackGenerator().notificationOccurred(type)
+    }
 }
 
 // MARK: - Rarity look
