@@ -3,6 +3,7 @@ import SwiftData
 import PolyCatchCore
 import CaptureStage
 import TrophyPipeline
+import ExportStage
 
 /// Walks you from photo to trophy.
 struct NewCatchFlowView: View {
@@ -109,7 +110,8 @@ struct NewCatchFlowView: View {
             weather: draft.weather,
             notes: draft.notes,
             photoData: draft.photoJPEG(),
-            meshData: try? mesh.encoded()
+            meshData: try? mesh.encoded(),
+            thumbnailData: TrophyScene.snapshot(fish: mesh, size: 400)?.pngData()
         )
         context.insert(record)
         lastSpeciesRaw = draft.species.rawValue

@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import PolyCatchCore
+import ExportStage
 
 /// One trophy, up close.
 struct CatchDetailView: View {
@@ -8,12 +9,24 @@ struct CatchDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let record: CatchRecord
     @State private var confirmingDelete = false
+    @State private var arURL: URL?
+    @State private var mesh: FishMesh?
 
     var body: some View {
         ZStack {
             Theme.background
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if let mesh {
+                        TrophyViewer(mesh: mesh)
+                            .frame(height: 340)
+                        Button(Copy.viewInAR) { openAR(mesh) }
+                            .buttonStyle(ChunkyButtonStyle())
+                    } else {
+                        Text(Copy.noModel)
+                            .font(Theme.body())
+                            .foregroundStyle(.secondary)
+                    }
                     statsCard
                     if !record.lure.isEmpty || !record.weather.isEmpty || !record.notes.isEmpty {
                         notesCard
@@ -26,11 +39,28 @@ struct CatchDetailView: View {
         }
         .navigationTitle(record.species.displayName)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { if mesh == nil { mesh = record.mesh } }
+        .fullScreenCover(isPresented: Binding(get: { arURL != nil }, set: { if !$0 { arURL = nil } })) {
+            if let arURL {
+                ARQuickLookView(url: arURL) { self.arURL = nil }
+                    .ignoresSafeArea()
+            }
+        }
         .confirmationDialog(Copy.deleteConfirm, isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button(Copy.deleteCatch, role: .destructive) {
                 context.delete(record)
                 dismiss()
             }
+        }
+    }
+
+    private func openAR(_ mesh: FishMesh) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PolyCatch-\(record.id.uuidString).usdz")
+        do {
+            try USDZExporter.export(fish: mesh, to: url, withPedestal: true)
+            arURL = url
+        } catch {
+            arURL = nil
         }
     }
 
