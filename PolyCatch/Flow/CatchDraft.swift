@@ -1,9 +1,15 @@
 import SwiftUI
 import PolyCatchCore
+import CaptureStage
 
 /// Everything collected while you log a catch, before it's saved.
 @MainActor
 final class CatchDraft: ObservableObject {
+    // Capture
+    @Published var capture: CaptureResult?
+    /// Downscaled copy every pipeline stage works on.
+    @Published var workingImage: RGBAImage?
+
     // Details
     @Published var species: Species
     @Published var lengthInchesText: String = ""
@@ -27,6 +33,22 @@ final class CatchDraft: ObservableObject {
 
     var lengthWasMeasured: Bool {
         measuredLengthText != nil && measuredLengthText == lengthInchesText
+    }
+
+    var workingSize: (width: Double, height: Double) {
+        guard let img = workingImage else { return (1, 1) }
+        return (Double(img.width), Double(img.height))
+    }
+
+    func accept(_ result: CaptureResult) {
+        capture = result
+        workingImage = RGBAImage(cgImage: result.image, maxDimension: 768)
+    }
+
+    /// JPEG of the original photo for the catch log.
+    func photoJPEG() -> Data? {
+        guard let cg = capture?.image else { return nil }
+        return UIImage(cgImage: cg).jpegData(compressionQuality: 0.85)
     }
 
     func setMeasuredLength(meters: Double) {

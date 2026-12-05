@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import PolyCatchCore
+import CaptureStage
 
 /// Walks you from photo to trophy.
 struct NewCatchFlowView: View {
@@ -9,6 +10,12 @@ struct NewCatchFlowView: View {
     @AppStorage("lastSpecies") private var lastSpeciesRaw = Species.largemouthBass.rawValue
     @StateObject private var draft: CatchDraft
     @StateObject private var location = LocationFetcher()
+    @State private var step: Step = .capture
+    @State private var showReleaseNote = false
+
+    enum Step {
+        case capture, details
+    }
 
     init() {
         let last = UserDefaults.standard.string(forKey: "lastSpecies") ?? ""
@@ -16,19 +23,50 @@ struct NewCatchFlowView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            DetailsFormView(draft: draft, location: location, buildTitle: Copy.buildTrophy) {
-                save()
-            }
-            .navigationTitle(Copy.detailsTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(Copy.cancel) { dismiss() }
+        Group {
+            switch step {
+            case .capture:
+                CaptureView(onCapture: { result in
+                    draft.accept(result)
+                    showReleaseNote = true
+                    step = .details
+                }, onCancel: { dismiss() })
+            case .details:
+                stepContainer(title: Copy.detailsTitle) {
+                    DetailsFormView(draft: draft, location: location, buildTitle: Copy.buildTrophy) {
+                        save()
+                    }
                 }
             }
         }
         .preferredColorScheme(.dark)
+        .overlay(alignment: .top) {
+            if showReleaseNote {
+                Text(Copy.captureRelease)
+                    .font(Theme.body(15))
+                    .padding(12)
+                    .background(Capsule().fill(Theme.accent))
+                    .padding(.top, 50)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .task {
+                        try? await Task.sleep(nanoseconds: 2_500_000_000)
+                        withAnimation { showReleaseNote = false }
+                    }
+            }
+        }
+    }
+
+    private func stepContainer<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        NavigationStack {
+            content()
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(Copy.cancel) { dismiss() }
+                    }
+                }
+        }
     }
 
     private func save() {
@@ -42,7 +80,8 @@ struct NewCatchFlowView: View {
             longitude: location.location?.coordinate.longitude,
             lure: draft.lure,
             weather: draft.weather,
-            notes: draft.notes
+            notes: draft.notes,
+            photoData: draft.photoJPEG()
         )
         context.insert(record)
         lastSpeciesRaw = draft.species.rawValue
