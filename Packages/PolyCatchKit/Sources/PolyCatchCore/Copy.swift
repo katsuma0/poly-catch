@@ -116,6 +116,14 @@ public enum Copy {
     public static let settingsHintsDone = "Tips are back. You'll see them next catch."
     public static let settingsUnits = "Go metric (cm and kg)"
     public static let done = "Done"
+    public static let editCatch = "Edit"
+    public static let editTitle = "Tweak This Catch"
+    public static let save = "Save"
+    public static let shareCard = "Brag card"
+    public static let filterAll = "All"
+    public static let viewerTapHint = "Tap your fish and it'll shimmy."
+    public static let settingsStyle = "Fish style"
+    public static let settingsStyleHint = "Cute gives your scan big eyes, rosy cheeks, and toy colors. It only changes new catches."
 
     // Tank
     public static let tankTitle = "Your Tank"
@@ -126,18 +134,6 @@ public enum Copy {
     public static let tankTapHint = "Tap a fish to say hi. Pinch and drag to look around."
     public static let tankOpen = "Visit your tank"
     public static func tankCount(_ n: Int) -> String { n == 1 ? "1 fish swimming" : "\(n) fish swimming" }
-
-    // Today
-    public static let todayTitle = "Today on the Water"
-    public static let questsTitle = "Daily Quests"
-    public static let questsAllDone = "All quests done. You're a machine."
-    public static let forecastTitle = "Bite Forecast"
-    public static let forecastNow = "Prime time right now. Get out there."
-    public static func forecastNext(_ time: String) -> String { "Next prime window at \(time)" }
-    public static let streakNone = "Log a fish to start a streak"
-    public static let streakAtRisk = "Log one today to keep it alive"
-    public static let streakSafe = "You're good for today"
-    public static func streakDays(_ n: Int) -> String { n == 1 ? "1 day streak" : "\(n) day streak" }
 
     /// All strings, for linting.
     public static var all: [String] {
@@ -156,11 +152,8 @@ public enum Copy {
             settingsTitle, settingsSound, settingsHaptics, settingsHints, settingsHintsDone, settingsUnits, done,
         ]
         out += [tankTitle, tankEmpty, tankFeed, tankHungry, tankFed, tankTapHint, tankOpen, tankCount(1), tankCount(4),
-                todayTitle, questsTitle, questsAllDone, forecastTitle, forecastNow, forecastNext("6:40 PM"),
-                streakNone, streakAtRisk, streakSafe, streakDays(1), streakDays(5)]
-        out += DailyQuests.catalogTitles
-        out += BiteForecast.allMoonNames
-        for rating in BiteForecast.Rating.allCases { out += [rating.title, rating.blurb] }
+                settingsStyle, settingsStyleHint, viewerTapHint, editCatch, editTitle, save, shareCard, filterAll]
+        for style in TrophyStyle.allCases { out.append(style.title) }
         out += buildingSteps
         out += stepLabels
         for species in Species.allCases { out += [species.displayName, species.tagline] }

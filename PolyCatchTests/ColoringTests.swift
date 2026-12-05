@@ -18,7 +18,8 @@ final class ColoringTests: XCTestCase {
     func testEveryFaceGetsOneColorFromThePhoto() {
         let (image, mask) = fish.render()
         let build = TrophyBuilder.build(TrophyInput(image: image, mask: mask, keypoints: keypoints,
-                                                    species: .largemouthBass, totalLengthMeters: 0.45))
+                                                    species: .largemouthBass, totalLengthMeters: 0.45,
+                                                    style: .natural))
         XCTAssertEqual(build.mesh.faceColors.count, build.mesh.triangleCount)
         XCTAssertLessThanOrEqual(PaletteQuantizer.distinctCount(build.mesh.faceColors), 25, "palette plus the eye")
 

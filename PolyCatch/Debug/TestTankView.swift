@@ -215,7 +215,7 @@ final class TestTankRunner: ObservableObject {
         let mask = masking.initialMask
         guard let keypoints = await time("Keypoints", { KeypointDetector.detect(in: mask) }) else { return }
         let input = TrophyInput(image: working, mask: mask, keypoints: keypoints, species: sample.species,
-                                totalLengthMeters: SampleFish.typicalLength(sample.species))
+                                totalLengthMeters: SampleFish.typicalLength(sample.species), style: .current)
         let build = await time("Fit and color") {
             await Task.detached { TrophyBuilder.build(input) }.value
         }

@@ -14,6 +14,8 @@ struct CatchDetailView: View {
     @State private var exports: ExportFiles?
     @State private var showPhoto = false
     @State private var appeared = false
+    @State private var editing = false
+    @State private var card: UIImage?
 
     var body: some View {
         ZStack {
@@ -71,6 +73,14 @@ struct CatchDetailView: View {
                             Label(Copy.viewInAR, systemImage: "arkit")
                         }
                         .buttonStyle(ChunkyButtonStyle())
+                        if let card {
+                            ShareLink(item: Image(uiImage: card),
+                                      preview: SharePreview(record.species.displayName, image: Image(uiImage: card))) {
+                                Label(Copy.shareCard, systemImage: "square.and.arrow.up")
+                            }
+                            .buttonStyle(ChunkyButtonStyle(color: Theme.blush))
+                            .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
+                        }
                         if let exports {
                             HStack(spacing: 12) {
                                 ShareLink(item: exports.usdz) {
@@ -99,6 +109,17 @@ struct CatchDetailView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(Copy.editCatch) {
+                    Haptics.tap()
+                    editing = true
+                }
+            }
+        }
+        .sheet(isPresented: $editing) {
+            EditCatchView(record: record) { refresh() }
+        }
         .onAppear {
             if mesh == nil { mesh = record.mesh }
             appeared = true
@@ -109,6 +130,7 @@ struct CatchDetailView: View {
             try? await Task.sleep(nanoseconds: 300_000_000)
             withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                 exports = ExportFiles.make(for: record, mesh: loaded)
+                card = ShareCard.render(record)
             }
         }
         .fullScreenCover(isPresented: Binding(get: { arURL != nil }, set: { if !$0 { arURL = nil } })) {
@@ -122,6 +144,16 @@ struct CatchDetailView: View {
                 context.delete(record)
                 dismiss()
             }
+        }
+    }
+
+    /// Reload everything that depends on the record after an edit.
+    private func refresh() {
+        let loaded = record.mesh
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
+            mesh = loaded
+            exports = loaded.flatMap { ExportFiles.make(for: record, mesh: $0) }
+            card = ShareCard.render(record)
         }
     }
 

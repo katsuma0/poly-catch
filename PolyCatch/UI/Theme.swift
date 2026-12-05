@@ -2,8 +2,11 @@ import SwiftUI
 
 enum Theme {
     static let accent = Color(red: 1.0, green: 0.56, blue: 0.2)
-    static let deepWater = Color(red: 0.05, green: 0.16, blue: 0.27)
-    static let shallowWater = Color(red: 0.09, green: 0.32, blue: 0.45)
+    // Bright lagoon palette that matches the icon. Cute, not dark and moody.
+    static let deepWater = Color(red: 0.10, green: 0.27, blue: 0.48)
+    static let shallowWater = Color(red: 0.20, green: 0.52, blue: 0.70)
+    static let lagoon = Color(red: 0.45, green: 0.80, blue: 0.86)
+    static let blush = Color(red: 1.0, green: 0.55, blue: 0.62)
     static let card = Color.white.opacity(0.08)
 
     static var background: some View {

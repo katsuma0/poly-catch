@@ -134,7 +134,7 @@ final class CatchDraft: ObservableObject {
     func buildTrophy() async -> TrophyBuild? {
         guard let image = workingImage, let mask, let keypoints, let length = lengthMeters else { return nil }
         let input = TrophyInput(image: image, mask: mask, keypoints: keypoints,
-                                species: species, totalLengthMeters: length)
+                                species: species, totalLengthMeters: length, style: .current)
         return await Task.detached(priority: .userInitiated) {
             TrophyBuilder.build(input)
         }.value

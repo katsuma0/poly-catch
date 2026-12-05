@@ -14,19 +14,18 @@ struct ShelfView: View {
     @State private var showingTank = false
     @AppStorage("tank.lastFed") private var lastFed: Double = 0
     @State private var appeared = false
+    @State private var filter: Species?
 
     private var sort: ShelfSort { ShelfSort(rawValue: sortRaw) ?? .date }
 
-    /// Where you last logged a fish, for sunrise and sunset times.
-    private var lastSpot: (latitude: Double, longitude: Double)? {
-        records
-            .filter { $0.latitude != nil && $0.longitude != nil }
-            .max { $0.caughtAt < $1.caughtAt }
-            .map { (latitude: $0.latitude!, longitude: $0.longitude!) }
-    }
-
     private var fedToday: Bool {
         lastFed > 0 && Calendar.current.isDateInToday(Date(timeIntervalSince1970: lastFed))
+    }
+
+    private var visibleRecords: [CatchRecord] {
+        let sorted = sort.sorted(records)
+        guard let filter else { return sorted }
+        return sorted.filter { $0.species == filter }
     }
 
     /// The longest fish of each species you've logged.
@@ -51,10 +50,6 @@ struct ShelfView: View {
                         }
                         .popIn(appeared)
 
-                        TodayCard(summaries: records.map(\.summary),
-                                  latitude: lastSpot?.latitude, longitude: lastSpot?.longitude)
-                            .popIn(appeared, delay: 0.05)
-
                         TankTile(fishCount: records.count,
                                  colors: records.prefix(6).map { $0.species.swimColor },
                                  fed: fedToday) {
@@ -69,8 +64,12 @@ struct ShelfView: View {
                                 .padding(.top, 40)
                         } else {
                             let bests = personalBestIDs
+                            let caughtSpecies = Species.allCases.filter { s in records.contains { $0.species == s } }
+                            if caughtSpecies.count > 1 {
+                                SpeciesFilterBar(species: caughtSpecies, records: records, selection: $filter)
+                            }
                             LazyVGrid(columns: columns, spacing: 14) {
-                                ForEach(Array(sort.sorted(records).enumerated()), id: \.element.id) { index, record in
+                                ForEach(Array(visibleRecords.enumerated()), id: \.element.id) { index, record in
                                     NavigationLink(value: record.id) {
                                         TrophyCard(record: record, isPersonalBest: bests.contains(record.id))
                                     }
@@ -85,6 +84,7 @@ struct ShelfView: View {
                     .padding(.bottom, 100)
                     .id(metric)
                     .animation(.spring(response: 0.45, dampingFraction: 0.8), value: sortRaw)
+                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: filter)
                 }
 
                 VStack {
@@ -145,7 +145,7 @@ struct ShelfView: View {
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
-                    .presentationDetents([.medium])
+                    .presentationDetents([.medium, .large])
             }
             .onAppear { appeared = true }
         }
@@ -159,7 +159,7 @@ struct AnglerCard: View {
     let onTap: () -> Void
 
     var body: some View {
-        let xp = Progression.totalRewardXP(summaries)
+        let xp = Progression.totalXP(summaries)
         let level = Progression.level(forXP: xp)
         let badges = Achievement.unlocked(in: summaries)
         let biggest = summaries.max { $0.lengthMeters < $1.lengthMeters }
@@ -228,16 +228,9 @@ struct AnglerCard: View {
 
 /// A fish bobbing on the line while your shelf is empty.
 struct EmptyShelf: View {
-    @State private var bob = false
-
     var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: "fish.fill")
-                .font(.system(size: 64, weight: .bold))
-                .foregroundStyle(Theme.accent)
-                .rotationEffect(.degrees(bob ? 8 : -8))
-                .offset(y: bob ? -8 : 8)
-                .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true), value: bob)
+            Mascot(size: 150)
             Text(Copy.shelfEmptyTitle).gameTitle(24)
             Text(Copy.shelfEmptyBody)
                 .font(Theme.body())
@@ -245,7 +238,6 @@ struct EmptyShelf: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 30)
         }
-        .onAppear { bob = true }
     }
 }
 
@@ -293,9 +285,7 @@ struct TrophyCard: View {
                             .scaledToFill()
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     } else {
-                        Image(systemName: "fish.fill")
-                            .font(.system(size: 40))
-                            .foregroundStyle(Theme.accent)
+                        Mascot(size: 90, animated: false)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -360,5 +350,52 @@ extension Species {
     var swimColor: Color {
         let c = fallbackColor
         return Color(red: min(1, c.r * 1.5 + 0.2), green: min(1, c.g * 1.5 + 0.2), blue: min(1, c.b * 1.5 + 0.2))
+    }
+}
+
+/// Chips to narrow the shelf to one species. Tap the active chip again to clear it.
+struct SpeciesFilterBar: View {
+    let species: [Species]
+    let records: [CatchRecord]
+    @Binding var selection: Species?
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip(title: Copy.filterAll, count: records.count, color: Theme.accent, active: selection == nil) {
+                    selection = nil
+                }
+                ForEach(species) { s in
+                    chip(title: s.displayName, count: records.filter { $0.species == s }.count,
+                         color: s.swimColor, active: selection == s) {
+                        selection = selection == s ? nil : s
+                    }
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    private func chip(title: String, count: Int, color: Color, active: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.tick()
+            SoundFX.pop.play(volume: 0.3)
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { action() }
+        } label: {
+            HStack(spacing: 6) {
+                Circle().fill(color).frame(width: 10, height: 10)
+                Text(title)
+                Text("\(count)")
+                    .foregroundStyle(active ? Color.black.opacity(0.6) : Color.white.opacity(0.6))
+            }
+            .font(.system(size: 13, weight: .heavy, design: .rounded))
+            .foregroundStyle(active ? Color.black : Color.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(active ? color : Color.white.opacity(0.12)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(active ? 0.7 : 0.2), lineWidth: 1.5))
+            .scaleEffect(active ? 1.05 : 1)
+        }
+        .buttonStyle(SquishyButtonStyle())
     }
 }

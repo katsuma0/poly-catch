@@ -14,9 +14,9 @@ struct RevealInfo {
     init(mesh: FishMesh, catchSummary: CatchSummary, previous: [CatchSummary]) {
         self.mesh = mesh
         self.catchSummary = catchSummary
-        self.lines = Progression.rewardLines(for: catchSummary, previous: previous)
-        self.xpBefore = Progression.totalRewardXP(previous)
-        self.xpAfter = Progression.totalRewardXP(previous + [catchSummary])
+        self.lines = Progression.xp(for: catchSummary, previous: previous)
+        self.xpBefore = Progression.totalXP(previous)
+        self.xpAfter = Progression.totalXP(previous + [catchSummary])
         let before = Achievement.unlocked(in: previous)
         let after = Achievement.unlocked(in: previous + [catchSummary])
         self.newBadges = Achievement.allCases.filter { after.contains($0) && !before.contains($0) }

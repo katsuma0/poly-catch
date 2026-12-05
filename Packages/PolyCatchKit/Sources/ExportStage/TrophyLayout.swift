@@ -13,9 +13,9 @@ public enum TrophyLayout {
         public var totalHeight: Float
     }
 
-    public static let woodDark = RGB(r: 0.30, g: 0.18, b: 0.10)
-    public static let woodLight = RGB(r: 0.45, g: 0.28, b: 0.15)
-    public static let brass = RGB(r: 0.85, g: 0.66, b: 0.25)
+    public static let woodDark = RGB(r: 0.50, g: 0.32, b: 0.22)
+    public static let woodLight = RGB(r: 0.70, g: 0.48, b: 0.32)
+    public static let brass = RGB(r: 1.0, g: 0.80, b: 0.34)
 
     public static func place(_ fish: FishMesh) -> Placement {
         let box = fish.boundingBox()

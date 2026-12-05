@@ -11,8 +11,11 @@ public struct TrophyInput: Sendable {
     public var keypoints: FishKeypoints
     public var species: Species
     public var totalLengthMeters: Double
+    public var style: TrophyStyle
 
-    public init(image: RGBAImage, mask: BinaryMask, keypoints: FishKeypoints, species: Species, totalLengthMeters: Double) {
+    public init(image: RGBAImage, mask: BinaryMask, keypoints: FishKeypoints, species: Species, totalLengthMeters: Double,
+                style: TrophyStyle = .cute) {
+        self.style = style
         self.image = image
         self.mask = mask
         self.keypoints = keypoints
@@ -36,6 +39,13 @@ public enum TrophyBuilder {
         let colored = FaceColorSampler.colorize(fit.mesh, forkLengthMeters: fit.forkLengthMeters, image: input.image,
                                                 mask: input.mask, keypoints: input.keypoints,
                                                 fallback: input.species.fallbackColor)
-        return TrophyBuild(mesh: colored, profile: profile, forkLengthMeters: fit.forkLengthMeters)
+        let styled: FishMesh
+        switch input.style {
+        case .cute:
+            styled = CuteStyler.stylize(colored, forkLengthMeters: fit.forkLengthMeters, keypoints: input.keypoints)
+        case .natural:
+            styled = colored
+        }
+        return TrophyBuild(mesh: styled, profile: profile, forkLengthMeters: fit.forkLengthMeters)
     }
 }

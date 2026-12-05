@@ -54,10 +54,9 @@ public enum TrophyScene {
 
     static func material(_ color: RGB) -> SCNMaterial {
         let m = SCNMaterial()
-        m.lightingModel = .physicallyBased
+        // Matte toy plastic: flat facets read crisply and colors stay true to the scan.
+        m.lightingModel = .lambert
         m.diffuse.contents = UIColor(red: CGFloat(color.r), green: CGFloat(color.g), blue: CGFloat(color.b), alpha: 1)
-        m.roughness.contents = 0.8
-        m.metalness.contents = 0.0
         m.isDoubleSided = true
         return m
     }
@@ -79,6 +78,14 @@ public enum TrophyScene {
 
         if spinning {
             spinner.runAction(.repeatForever(.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 14)))
+            // A happy little bob above the stand.
+            let lift = CGFloat(fishLength(fish) * 0.03)
+            let up = SCNAction.moveBy(x: 0, y: lift, z: 0, duration: 1.2)
+            up.timingMode = .easeInEaseOut
+            let down = up.reversed()
+            let tiltUp = SCNAction.rotateBy(x: 0, y: 0, z: 0.05, duration: 1.2)
+            tiltUp.timingMode = .easeInEaseOut
+            fishNode.runAction(.repeatForever(.group([.sequence([up, down]), .sequence([tiltUp, tiltUp.reversed()])])))
         }
 
         let length = fishLength(fish)
@@ -118,13 +125,15 @@ public enum TrophyScene {
         let ambient = SCNNode()
         ambient.light = SCNLight()
         ambient.light?.type = .ambient
-        ambient.light?.intensity = 350
+        ambient.light?.intensity = 520
+        ambient.light?.color = UIColor(red: 0.92, green: 0.95, blue: 1.0, alpha: 1)
         scene.rootNode.addChildNode(ambient)
 
         let key = SCNNode()
         key.light = SCNLight()
         key.light?.type = .directional
-        key.light?.intensity = 1100
+        key.light?.intensity = 900
+        key.light?.color = UIColor(red: 1.0, green: 0.96, blue: 0.9, alpha: 1)
         key.simdEulerAngles = SIMD3(-0.8, 0.5, 0)
         scene.rootNode.addChildNode(key)
 
@@ -135,6 +144,15 @@ public enum TrophyScene {
         fill.light?.color = UIColor(red: 0.7, green: 0.8, blue: 1, alpha: 1)
         fill.simdEulerAngles = SIMD3(-0.3, -2.2, 0)
         scene.rootNode.addChildNode(fill)
+
+        // Rim light from behind so the silhouette pops off the background.
+        let rim = SCNNode()
+        rim.light = SCNLight()
+        rim.light?.type = .directional
+        rim.light?.intensity = 600
+        rim.light?.color = UIColor(red: 0.75, green: 0.95, blue: 1.0, alpha: 1)
+        rim.simdEulerAngles = SIMD3(-0.4, .pi, 0)
+        scene.rootNode.addChildNode(rim)
     }
 
     static func makeCamera(height: Float, length: Float) -> SCNNode {

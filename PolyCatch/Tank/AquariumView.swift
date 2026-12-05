@@ -48,6 +48,7 @@ struct AquariumView: View {
                 topBar
                 if records.isEmpty {
                     Spacer()
+                    Mascot(size: 130)
                     Text(Copy.tankEmpty)
                         .font(Theme.body())
                         .multilineTextAlignment(.center)

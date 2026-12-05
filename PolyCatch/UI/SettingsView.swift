@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage("settings.sound") private var sound = true
     @AppStorage("settings.haptics") private var haptics = true
     @AppStorage("settings.metric") private var metric = false
+    @AppStorage("settings.style") private var styleRaw = TrophyStyle.cute.rawValue
     @AppStorage("hint.maskTap") private var maskHintSeen = false
     @AppStorage("hint.dotDrag") private var dragHintSeen = false
     @State private var hintsReset = false
@@ -26,6 +27,22 @@ struct SettingsView: View {
                         Label(Copy.settingsUnits, systemImage: "ruler.fill")
                     }
                     .onChange(of: metric) { Haptics.tick() }
+                }
+                Section {
+                    Picker(Copy.settingsStyle, selection: $styleRaw) {
+                        ForEach(TrophyStyle.allCases, id: \.self) { style in
+                            Text(style.title).tag(style.rawValue)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: styleRaw) {
+                        Haptics.tick()
+                        SoundFX.pop.play(volume: 0.4)
+                    }
+                } header: {
+                    Text(Copy.settingsStyle)
+                } footer: {
+                    Text(Copy.settingsStyleHint)
                 }
                 Section {
                     Button {

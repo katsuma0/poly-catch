@@ -2,6 +2,13 @@ import Foundation
 import PolyCatchCore
 
 /// Display helpers that follow your metric setting.
+extension TrophyStyle {
+    /// Your pick in settings. Cute unless you've changed it.
+    static var current: TrophyStyle {
+        UserDefaults.standard.string(forKey: "settings.style").flatMap(TrophyStyle.init(rawValue:)) ?? .cute
+    }
+}
+
 enum Units {
     static var metric: Bool { UserDefaults.standard.bool(forKey: "settings.metric") }
 
