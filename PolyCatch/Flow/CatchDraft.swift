@@ -2,6 +2,7 @@ import SwiftUI
 import PolyCatchCore
 import CaptureStage
 import MaskingStage
+import KeypointStage
 
 /// Everything collected while you log a catch, before it's saved.
 @MainActor
@@ -19,6 +20,10 @@ final class CatchDraft: ObservableObject {
     @Published private(set) var maskOverlay: CGImage?
     @Published private(set) var fishCutout: CGImage?
     private var composeTask: Task<Void, Never>?
+
+    // Keypoints
+    @Published var keypoints: FishKeypoints?
+    @Published private(set) var outline: [Point2] = []
 
     // Details
     @Published var species: Species
@@ -99,8 +104,38 @@ final class CatchDraft: ObservableObject {
         }
     }
 
-    /// Hook for later stages that depend on the mask.
-    func maskDidChange() {}
+    /// A new mask means the old dots may be off. They get redone on the next screen.
+    func maskDidChange() {
+        keypoints = nil
+        outline = []
+    }
+
+    // MARK: Keypoints
+
+    func prepareKeypoints() {
+        guard let mask else { return }
+        if outline.isEmpty {
+            outline = ContourTracer.simplify(ContourTracer.outline(of: mask), epsilon: 1.5)
+        }
+        if keypoints == nil {
+            keypoints = KeypointDetector.detect(in: mask)
+        }
+    }
+
+    func redetectKeypoints() {
+        guard let mask else { return }
+        keypoints = KeypointDetector.detect(in: mask)
+    }
+
+    /// Uses LiDAR depth (if you have it) to fill in total length.
+    func measureLengthIfPossible() {
+        guard let kp = keypoints,
+              let fork = CaptureMeasurement.forkLengthMeters(keypoints: kp, workingSize: workingSize, depth: capture?.depth)
+        else { return }
+        let total = fork * species.totalToForkRatio
+        guard total > 0.03 && total < 2.5 else { return }
+        setMeasuredLength(meters: total)
+    }
 
     /// JPEG of the original photo for the catch log.
     func photoJPEG() -> Data? {

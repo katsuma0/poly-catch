@@ -54,6 +54,17 @@ public enum Species: String, CaseIterable, Codable, Identifiable, Sendable {
         }
     }
 
+    /// Total length divided by fork length. Your keypoints mark the fork, but
+    /// length records use total length (nose to the tip of the tail).
+    public var totalToForkRatio: Double {
+        switch self {
+        case .largemouthBass: return 1.04
+        case .northernPike: return 1.06
+        case .walleye: return 1.06
+        case .rainbowTrout: return 1.05
+        }
+    }
+
     /// Fallback color for faces the photo can't cover.
     public var fallbackColor: RGB {
         switch self {
