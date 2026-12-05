@@ -88,9 +88,27 @@ public enum Copy {
     public static let testTankEdit = "Open in the editor"
     public static let testTankNoSamples = "No sample fish in the bundle. Run scripts/make_samples.py and rebuild."
 
+    // Game layer
+    public static let revealBanner = "New Catch!"
+    public static let revealPB = "Personal Best!"
+    public static let revealLevelUp = "Level Up!"
+    public static let revealBadge = "Badge unlocked"
+    public static let revealDone = "Put it on the shelf"
+    public static let revealXP = "XP earned"
+    public static let anglerLevel = "Level"
+    public static let badgesTitle = "Your Badges"
+    public static let badgesLocked = "Still out there. Go get it."
+    public static let shelfStats = "Your Tackle Box"
+    public static let statCatches = "Catches"
+    public static let statSpecies = "Species"
+    public static let statBiggest = "Biggest"
+    public static let stepLabels = ["Snap", "Cut", "Dots", "Brag", "Build"]
+    public static let tapHintFirst = "Psst. Tap your hand to cut it out."
+    public static let dragHintFirst = "Grab a dot and drag it."
+
     /// All strings, for linting.
     public static var all: [String] {
-        [
+        var out: [String] = [
             appName, shelfTitle, shelfEmptyTitle, shelfEmptyBody, logCatchButton, sortMenu, sortByDate,
             sortBySpecies, sortByLength, testTank, captureTitle, captureHint, captureDepthOn, captureDepthOff,
             captureNoCamera, capturePickPhoto, captureShutter, captureRelease, cancel, back, maskTitle, maskHint,
@@ -100,7 +118,16 @@ public enum Copy {
             lurePlaceholder, weather, weatherPlaceholder, notes, notesPlaceholder, buildTrophy, buildFailed,
             viewInAR, exportUSDZ, exportSTL, deleteCatch, deleteConfirm, lengthLabel, weightLabel, noModel,
             testTankHint, testTankRun, testTankEdit, testTankNoSamples,
-        ] + buildingSteps + Species.allCases.flatMap { [$0.displayName, $0.tagline] }
+            revealBanner, revealPB, revealLevelUp, revealBadge, revealDone, revealXP, anglerLevel, badgesTitle,
+            badgesLocked, shelfStats, statCatches, statSpecies, statBiggest, tapHintFirst, dragHintFirst,
+        ]
+        out += buildingSteps
+        out += stepLabels
+        for species in Species.allCases { out += [species.displayName, species.tagline] }
+        for rarity in Rarity.allCases { out.append(rarity.title) }
+        for badge in Achievement.allCases { out += [badge.title, badge.detail] }
+        for level in 1...12 { out.append(Progression.title(forLevel: level)) }
+        return out
     }
 }
 

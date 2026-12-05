@@ -5,18 +5,20 @@ import CaptureStage
 import TrophyPipeline
 import ExportStage
 
-/// Walks you from photo to trophy.
+/// Walks you from photo to trophy, one "level" at a time.
 struct NewCatchFlowView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Query private var existing: [CatchRecord]
     @AppStorage("lastSpecies") private var lastSpeciesRaw = Species.largemouthBass.rawValue
     @StateObject private var draft: CatchDraft
     @StateObject private var location = LocationFetcher()
     @State private var step: Step = .capture
     @State private var showReleaseNote = false
     @State private var buildFailed = false
+    @State private var reveal: RevealInfo?
 
-    enum Step {
+    enum Step: Int {
         case capture, mask, keypoints, details, building
     }
 
@@ -30,37 +32,51 @@ struct NewCatchFlowView: View {
     }
 
     var body: some View {
-        Group {
-            switch step {
-            case .capture:
-                CaptureView(onCapture: { result in
-                    draft.accept(result)
-                    showReleaseNote = true
-                    step = .mask
-                }, onCancel: { dismiss() })
-            case .mask:
-                stepContainer(title: Copy.maskTitle) {
-                    MaskEditorView(draft: draft) { step = .keypoints }
-                }
-            case .keypoints:
-                stepContainer(title: Copy.keypointTitle) {
-                    KeypointEditorView(draft: draft) {
-                        draft.measureLengthIfPossible()
-                        step = .details
+        ZStack {
+            Color.black.ignoresSafeArea()
+            Group {
+                switch step {
+                case .capture:
+                    CaptureView(onCapture: { result in
+                        draft.accept(result)
+                        showReleaseNote = true
+                        go(.mask)
+                    }, onCancel: { dismiss() })
+                case .mask:
+                    stepContainer(title: Copy.maskTitle) {
+                        MaskEditorView(draft: draft) { go(.keypoints) }
                     }
-                }
-            case .details:
-                stepContainer(title: Copy.detailsTitle) {
-                    DetailsFormView(draft: draft, location: location, buildTitle: Copy.buildTrophy) {
-                        step = .building
+                case .keypoints:
+                    stepContainer(title: Copy.keypointTitle) {
+                        KeypointEditorView(draft: draft) {
+                            draft.measureLengthIfPossible()
+                            go(.details)
+                        }
                     }
+                case .details:
+                    stepContainer(title: Copy.detailsTitle) {
+                        DetailsFormView(draft: draft, location: location, buildTitle: Copy.buildTrophy) {
+                            go(.building)
+                        }
+                    }
+                case .building:
+                    BuildingView(failed: buildFailed) {
+                        buildFailed = false
+                        go(.keypoints)
+                    }
+                    .task { await build() }
                 }
-            case .building:
-                BuildingView(failed: buildFailed) {
-                    buildFailed = false
-                    step = .keypoints
-                }
-                .task { await build() }
+            }
+            .id(step)
+            .transition(.asymmetric(
+                insertion: .move(edge: .trailing).combined(with: .opacity),
+                removal: .move(edge: .leading).combined(with: .opacity)
+            ))
+
+            if let reveal {
+                CatchRevealView(info: reveal) { dismiss() }
+                    .transition(.opacity.combined(with: .scale(scale: 1.1)))
+                    .zIndex(2)
             }
         }
         .preferredColorScheme(.dark)
@@ -80,6 +96,11 @@ struct NewCatchFlowView: View {
         }
     }
 
+    private func go(_ next: Step) {
+        Haptics.tap()
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { step = next }
+    }
+
     private func stepContainer<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         NavigationStack {
             content()
@@ -89,13 +110,24 @@ struct NewCatchFlowView: View {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(Copy.cancel) { dismiss() }
                     }
+                    ToolbarItem(placement: .principal) {
+                        StepPips(current: step.rawValue, labels: Copy.stepLabels)
+                    }
                 }
         }
     }
 
     private func build() async {
-        guard let result = await draft.buildTrophy() else {
-            buildFailed = true
+        // Let the build animation breathe even when the math is instant.
+        let started = Date()
+        let result = await draft.buildTrophy()
+        let remaining = 1.4 - Date().timeIntervalSince(started)
+        if remaining > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+        }
+        guard let result else {
+            Haptics.warning()
+            withAnimation { buildFailed = true }
             return
         }
         save(mesh: result.mesh)
@@ -103,6 +135,7 @@ struct NewCatchFlowView: View {
 
     private func save(mesh: FishMesh) {
         guard let meters = draft.lengthMeters else { return }
+        let previous = existing.map(\.summary)
         let record = CatchRecord(
             caughtAt: draft.caughtAt,
             species: draft.species,
@@ -119,6 +152,9 @@ struct NewCatchFlowView: View {
         )
         context.insert(record)
         lastSpeciesRaw = draft.species.rawValue
-        dismiss()
+
+        let info = RevealInfo(mesh: mesh, catchSummary: record.summary, previous: previous)
+        Haptics.success()
+        withAnimation(.easeOut(duration: 0.35)) { reveal = info }
     }
 }

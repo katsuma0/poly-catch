@@ -2,12 +2,14 @@ import SwiftUI
 import SwiftData
 import PolyCatchCore
 
-/// Home screen: a grid of every trophy you've landed.
+/// Home screen: your angler card up top, every trophy you've landed below.
 struct ShelfView: View {
     @Query private var records: [CatchRecord]
     @AppStorage("shelfSort") private var sortRaw = ShelfSort.date.rawValue
     @State private var showingNewCatch = false
     @State private var showingTestTank = false
+    @State private var showingBadges = false
+    @State private var appeared = false
 
     private var sort: ShelfSort { ShelfSort(rawValue: sortRaw) ?? .date }
     private let columns = [GridItem(.adaptive(minimum: 150), spacing: 14)]
@@ -15,29 +17,44 @@ struct ShelfView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Theme.background
-                if records.isEmpty {
-                    emptyState
-                } else {
-                    ScrollView {
-                        LazyVGrid(columns: columns, spacing: 14) {
-                            ForEach(sort.sorted(records)) { record in
-                                NavigationLink(value: record.id) {
-                                    TrophyCard(record: record)
+                WaterBackground()
+                ScrollView {
+                    VStack(spacing: 16) {
+                        AnglerCard(summaries: records.map(\.summary)) {
+                            Haptics.tap()
+                            showingBadges = true
+                        }
+                        .popIn(appeared)
+
+                        if records.isEmpty {
+                            EmptyShelf()
+                                .padding(.top, 40)
+                        } else {
+                            LazyVGrid(columns: columns, spacing: 14) {
+                                ForEach(Array(sort.sorted(records).enumerated()), id: \.element.id) { index, record in
+                                    NavigationLink(value: record.id) {
+                                        TrophyCard(record: record)
+                                    }
+                                    .buttonStyle(SquishyButtonStyle())
+                                    .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
+                                    .popIn(appeared, delay: 0.05 * Double(min(index, 12)))
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
-                        .padding()
-                        .padding(.bottom, 90)
                     }
+                    .padding()
+                    .padding(.bottom, 100)
+                    .animation(.spring(response: 0.45, dampingFraction: 0.8), value: sortRaw)
                 }
+
                 VStack {
                     Spacer()
-                    Button(Copy.logCatchButton) { showingNewCatch = true }
-                        .buttonStyle(ChunkyButtonStyle())
-                        .padding(.horizontal, 24)
-                        .padding(.bottom, 12)
+                    LogCatchButton {
+                        Haptics.thud()
+                        showingNewCatch = true
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 12)
                 }
             }
             .navigationTitle(Copy.shelfTitle)
@@ -60,6 +77,7 @@ struct ShelfView: View {
                     } label: {
                         Label(Copy.sortMenu, systemImage: "arrow.up.arrow.down")
                     }
+                    .onChange(of: sortRaw) { Haptics.tick() }
                 }
             }
             .navigationDestination(for: UUID.self) { id in
@@ -73,48 +91,163 @@ struct ShelfView: View {
             .sheet(isPresented: $showingTestTank) {
                 TestTankView()
             }
+            .sheet(isPresented: $showingBadges) {
+                BadgesView(summaries: records.map(\.summary))
+                    .presentationDetents([.medium, .large])
+            }
+            .onAppear { appeared = true }
         }
         .preferredColorScheme(.dark)
     }
+}
 
-    private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "fish")
-                .font(.system(size: 64, weight: .bold))
-                .foregroundStyle(Theme.accent)
-            Text(Copy.shelfEmptyTitle)
-                .font(Theme.title(24))
-            Text(Copy.shelfEmptyBody)
-                .font(Theme.body())
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 40)
+/// Your level, title, XP bar, and quick stats. Tap for badges.
+struct AnglerCard: View {
+    let summaries: [CatchSummary]
+    let onTap: () -> Void
+
+    var body: some View {
+        let xp = Progression.totalXP(summaries)
+        let level = Progression.level(forXP: xp)
+        let badges = Achievement.unlocked(in: summaries)
+        let biggest = summaries.max { $0.lengthMeters < $1.lengthMeters }
+
+        Button(action: onTap) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 12) {
+                    ZStack {
+                        Image(systemName: "hexagon.fill")
+                            .font(.system(size: 52))
+                            .foregroundStyle(Theme.accent)
+                        Text("\(level)")
+                            .font(.system(size: 22, weight: .black, design: .rounded))
+                            .foregroundStyle(.black)
+                            .contentTransition(.numericText(value: Double(level)))
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Progression.title(forLevel: level)).gameTitle(20)
+                        Text("\(xp) XP")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .contentTransition(.numericText(value: Double(xp)))
+                    }
+                    Spacer()
+                    HStack(spacing: -6) {
+                        ForEach(Achievement.allCases.filter { badges.contains($0) }.prefix(4)) { badge in
+                            Image(systemName: badge.symbol)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(.black)
+                                .frame(width: 26, height: 26)
+                                .background(Circle().fill(Rarity.legendary.gradient))
+                                .overlay(Circle().strokeBorder(Theme.deepWater, lineWidth: 2))
+                        }
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 10)
+                    }
+                }
+                XPBar(progress: Progression.levelProgress(forXP: xp))
+                HStack {
+                    stat(Copy.statCatches, "\(summaries.count)")
+                    Spacer()
+                    stat(Copy.statSpecies, "\(Set(summaries.map(\.species)).count)/\(Species.allCases.count)")
+                    Spacer()
+                    stat(Copy.statBiggest, biggest.map { UnitMath.inchesString(fromMeters: $0.lengthMeters) } ?? "-")
+                }
+            }
+            .padding()
+            .background(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.15)))
+            )
+        }
+        .buttonStyle(SquishyButtonStyle())
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 0) {
+            Text(value).font(.system(size: 18, weight: .black, design: .rounded))
+            Text(title).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
         }
     }
 }
 
+/// A fish bobbing on the line while your shelf is empty.
+struct EmptyShelf: View {
+    @State private var bob = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "fish.fill")
+                .font(.system(size: 64, weight: .bold))
+                .foregroundStyle(Theme.accent)
+                .rotationEffect(.degrees(bob ? 8 : -8))
+                .offset(y: bob ? -8 : 8)
+                .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true), value: bob)
+            Text(Copy.shelfEmptyTitle).gameTitle(24)
+            Text(Copy.shelfEmptyBody)
+                .font(Theme.body())
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 30)
+        }
+        .onAppear { bob = true }
+    }
+}
+
+/// Big glowing "Log a Catch" button that breathes so you can't miss it.
+struct LogCatchButton: View {
+    let action: () -> Void
+    @State private var glow = false
+
+    var body: some View {
+        Button(action: action) {
+            Label(Copy.logCatchButton, systemImage: "camera.fill")
+        }
+        .buttonStyle(ChunkyButtonStyle())
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Theme.accent)
+                .blur(radius: glow ? 18 : 8)
+                .opacity(glow ? 0.7 : 0.3)
+                .animation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true), value: glow)
+        )
+        .onAppear { glow = true }
+    }
+}
+
+/// Trophy card with a rarity frame. Legendary ones shimmer.
 struct TrophyCard: View {
     let record: CatchRecord
 
     var body: some View {
+        let rarity = record.rarity
         VStack(alignment: .leading, spacing: 6) {
-            ZStack {
+            ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color.black.opacity(0.25))
-                if let data = record.thumbnailData, let image = UIImage(data: data) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                } else if let data = record.photoData, let image = UIImage(data: data) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                } else {
-                    Image(systemName: "fish.fill")
-                        .font(.system(size: 40))
-                        .foregroundStyle(Theme.accent)
+                    .fill(RadialGradient(colors: [rarity.color.opacity(0.35), Color.black.opacity(0.3)],
+                                         center: .center, startRadius: 5, endRadius: 110))
+                Group {
+                    if let data = record.thumbnailData, let image = UIImage(data: data) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                    } else if let data = record.photoData, let image = UIImage(data: data) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    } else {
+                        Image(systemName: "fish.fill")
+                            .font(.system(size: 40))
+                            .foregroundStyle(Theme.accent)
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                RarityBadge(rarity: rarity, compact: true)
+                    .padding(6)
             }
             .frame(height: 130)
             .clipped()
@@ -124,10 +257,11 @@ struct TrophyCard: View {
                 .lineLimit(1)
             HStack {
                 Text(UnitMath.inchesString(fromMeters: record.lengthMeters))
+                    .foregroundStyle(rarity.color)
                 Spacer()
                 Text(UnitMath.poundsOunces(fromKilograms: record.estimatedWeightKg))
             }
-            .font(.system(size: 13, weight: .medium, design: .rounded))
+            .font(.system(size: 13, weight: .bold, design: .rounded))
             .foregroundStyle(.secondary)
             Text(record.caughtAt, style: .date)
                 .font(.system(size: 12, design: .rounded))
@@ -135,5 +269,12 @@ struct TrophyCard: View {
         }
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.card))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(rarity.gradient, lineWidth: rarity == .common ? 1 : 2.5)
+        )
+        .shimmer(rarity == .legendary)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: rarity >= .trophy ? rarity.color.opacity(0.45) : .clear, radius: 10)
     }
 }
