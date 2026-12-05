@@ -14,6 +14,15 @@ struct ShelfView: View {
     @State private var appeared = false
 
     private var sort: ShelfSort { ShelfSort(rawValue: sortRaw) ?? .date }
+
+    /// The longest fish of each species you've logged.
+    private var personalBestIDs: Set<UUID> {
+        var best: [Species: CatchRecord] = [:]
+        for record in records where (best[record.species]?.lengthMeters ?? 0) < record.lengthMeters {
+            best[record.species] = record
+        }
+        return Set(best.values.map { $0.id })
+    }
     private let columns = [GridItem(.adaptive(minimum: 150), spacing: 14)]
 
     var body: some View {
@@ -32,10 +41,11 @@ struct ShelfView: View {
                             EmptyShelf()
                                 .padding(.top, 40)
                         } else {
+                            let bests = personalBestIDs
                             LazyVGrid(columns: columns, spacing: 14) {
                                 ForEach(Array(sort.sorted(records).enumerated()), id: \.element.id) { index, record in
                                     NavigationLink(value: record.id) {
-                                        TrophyCard(record: record)
+                                        TrophyCard(record: record, isPersonalBest: bests.contains(record.id))
                                     }
                                     .buttonStyle(SquishyButtonStyle())
                                     .simultaneousGesture(TapGesture().onEnded { Haptics.tap() })
@@ -233,6 +243,7 @@ struct LogCatchButton: View {
 /// Trophy card with a rarity frame. Legendary ones shimmer.
 struct TrophyCard: View {
     let record: CatchRecord
+    var isPersonalBest = false
 
     var body: some View {
         let rarity = record.rarity
@@ -261,6 +272,11 @@ struct TrophyCard: View {
                 RarityBadge(rarity: rarity, compact: true)
                     .padding(6)
             }
+            .overlay(alignment: .topTrailing) {
+                if isPersonalBest {
+                    PBRibbon().padding(6)
+                }
+            }
             .frame(height: 130)
             .clipped()
 
@@ -288,5 +304,23 @@ struct TrophyCard: View {
         .shimmer(rarity == .legendary)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: rarity >= .trophy ? rarity.color.opacity(0.45) : .clear, radius: 10)
+    }
+}
+
+/// Gold "PB" tag that wiggles once in a while.
+struct PBRibbon: View {
+    @State private var wiggle = false
+
+    var body: some View {
+        Text(Copy.pbRibbon)
+            .font(.system(size: 11, weight: .black, design: .rounded))
+            .foregroundStyle(.black.opacity(0.8))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Rarity.legendary.gradient))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1))
+            .rotationEffect(.degrees(wiggle ? 8 : -8))
+            .animation(.easeInOut(duration: 0.18).repeatCount(5, autoreverses: true).delay(0.6), value: wiggle)
+            .onAppear { wiggle = true }
     }
 }

@@ -92,6 +92,7 @@ public enum Copy {
     // Game layer
     public static let revealBanner = "New Catch!"
     public static let revealPB = "Personal Best!"
+    public static let pbRibbon = "PB"
     public static let revealLevelUp = "Level Up!"
     public static let revealBadge = "Badge unlocked"
     public static let revealDone = "Put it on the shelf"
@@ -128,7 +129,7 @@ public enum Copy {
             lurePlaceholder, weather, weatherPlaceholder, notes, notesPlaceholder, buildTrophy, buildFailed,
             viewInAR, exportUSDZ, exportSTL, deleteCatch, deleteConfirm, lengthLabel, weightLabel, noModel,
             testTankHint, testTankRun, testTankEdit, testTankNoSamples,
-            revealBanner, revealPB, revealLevelUp, revealBadge, revealDone, revealXP, anglerLevel, badgesTitle,
+            revealBanner, revealPB, pbRibbon, revealLevelUp, revealBadge, revealDone, revealXP, anglerLevel, badgesTitle,
             badgesLocked, shelfStats, statCatches, statSpecies, statBiggest, tapHintFirst, dragHintFirst,
             settingsTitle, settingsSound, settingsHaptics, settingsHints, settingsHintsDone, settingsUnits, done,
         ]
