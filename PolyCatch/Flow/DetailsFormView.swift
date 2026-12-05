@@ -12,14 +12,21 @@ struct DetailsFormView: View {
     var body: some View {
         Form {
             Section {
-                Picker(Copy.species, selection: $draft.species) {
-                    ForEach(Species.allCases) { species in
-                        Text(species.displayName).tag(species)
-                    }
-                }
+                SpeciesPicker(selection: $draft.species)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                 Text(draft.species.tagline)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .id(draft.species)
+                    .transition(.opacity)
+            } header: {
+                Text(Copy.species)
+            }
+
+            if let meters = draft.lengthMeters {
+                Section {
+                    RarityMeter(species: draft.species, lengthMeters: meters)
+                }
             }
 
             Section {
