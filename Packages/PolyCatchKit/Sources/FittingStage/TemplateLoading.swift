@@ -61,7 +61,7 @@ public enum TemplateLoader {
         for i in positions.indices {
             stations[i] = parts[i] == .tailFin ? Float(bodyEnd) : min(max(positions[i].x, 0), 1)
         }
-        return FishTemplate(species: species, positions: positions, triangles: kept.map(\.0), parts: parts,
+        return FishTemplate(species: species, positions: positions, triangles: kept.map { $0.0 }, parts: parts,
                             stations: stations, profile: profile, tailExtension: maxX - 1,
                             tailAttachStation: bodyEnd)
     }

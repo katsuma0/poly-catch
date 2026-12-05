@@ -78,7 +78,7 @@ public enum ProceduralTemplates {
     static let medianFinOffset: Float = 0.004
 
     public static func make(_ species: Species) -> FishTemplate {
-        let spec = spec(for: species)
+        let spec = Self.spec(for: species)
         let profile = BodyProfile(stations: spec.profile.map { .init(t: $0.0, top: $0.1, bottom: $0.2) })
         var b = MeshBuilder()
         let tailExtension = species.totalToForkRatio - 1
