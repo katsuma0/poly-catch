@@ -5,7 +5,7 @@ import PolyCatchCore
 /// older phones). It models the background from the photo border, then splits
 /// the foreground into color groups so a hand and a fish end up as separate taps.
 public enum FallbackSegmenter {
-    public static func segment(_ image: RGBAImage, colorGroups: Int = 3) -> LabelMap {
+    public static func segment(_ image: RGBAImage, colorGroups: Int = 5) -> LabelMap {
         let w = image.width, h = image.height
         let border = borderColors(image, ring: max(2, min(w, h) / 60))
         let bgCenters = KMeans.cluster(border, k: 3, iterations: 6)

@@ -20,9 +20,13 @@ struct NewCatchFlowView: View {
         case capture, mask, keypoints, details, building
     }
 
-    init() {
+    /// - Parameter preloaded: skip the camera and start from this photo (used by the Test Tank).
+    init(preloaded: CaptureResult? = nil, species: Species? = nil) {
         let last = UserDefaults.standard.string(forKey: "lastSpecies") ?? ""
-        _draft = StateObject(wrappedValue: CatchDraft(species: Species(rawValue: last) ?? .largemouthBass))
+        let draft = CatchDraft(species: species ?? Species(rawValue: last) ?? .largemouthBass)
+        if let preloaded { draft.accept(preloaded) }
+        _draft = StateObject(wrappedValue: draft)
+        _step = State(initialValue: preloaded == nil ? .capture : .mask)
     }
 
     var body: some View {
